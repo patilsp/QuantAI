@@ -1,0 +1,33 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["apps/api/src", "packages/quant-core/src", "packages/broker-dhan/src", "apps/api/tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "N", "W", "ASYNC", "S"]
+ignore = ["S101"]  # Allow assert in tests and invariants
+
+[tool.ruff.lint.per-file-ignores]
+"apps/api/tests/**/*.py" = ["S105", "S106"]
+"apps/api/alembic/versions/*.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+plugins = ["pydantic.mypy"]
+mypy_path = ["apps/api/src", "packages/quant-core/src", "packages/broker-dhan/src"]
+exclude = ["apps/api/alembic/"]
+
+[[tool.mypy.overrides]]
+module = ["scipy.*", "polars.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["apps/api/tests"]
+pythonpath = ["apps/api/src", "packages/quant-core/src", "packages/broker-dhan/src"]
+addopts = "-ra -q"

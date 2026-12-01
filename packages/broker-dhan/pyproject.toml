@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=75.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "broker-dhan"
+version = "0.1.0"
+description = "Isolated READ-ONLY DhanHQ API v2 market data adapter for Quant AI (no order placement)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx==0.28.1",
+    "websockets==17.4",
+    "pydantic==2.10.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+:root {
+  --background: #090b0f;
+  --foreground: #f4f5f7;
+  --card: #11151d;
+  --card-foreground: #f4f5f7;
+  --muted: #1a202c;
+  --muted-foreground: #94a3b8;
+  --border: #232b3a;
+  --accent: #0ea5e9;
+  --accent-foreground: #031521;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html,
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-feature-settings: "tnum" 1, "cv02" 1, "cv03" 1;
+}

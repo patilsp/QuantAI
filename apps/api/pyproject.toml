@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=75.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quant-api"
+version = "0.1.0"
+description = "FastAPI backend for Quant AI private trading intelligence platform"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.115.11",
+    "uvicorn[standard]==0.34.0",
+    "pydantic==2.10.6",
+    "pydantic-settings==2.8.1",
+    "sqlalchemy[asyncio]==2.0.38",
+    "asyncpg==0.30.0",
+    "alembic==1.14.1",
+    "redis==5.2.1",
+    "structlog==25.1.0",
+    "opentelemetry-api==1.30.0",
+    "opentelemetry-sdk==1.30.0",
+    "uuid6==2024.7.10",
+    "tzdata==2025.1",
+    "argon2-cffi==23.1.0",
+    "cryptography==44.0.2",
+    "email-validator==2.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.5",
+    "pytest-asyncio==0.25.3",
+    "hypothesis==6.127.4",
+    "httpx==0.28.1",
+    "aiosqlite==0.21.0",
+    "ruff==0.9.9",
+    "mypy==1.15.0",
+    "pyyaml==6.0.2",
+    "types-PyYAML==6.0.12.20241230",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

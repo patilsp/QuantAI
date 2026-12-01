@@ -1,0 +1,276 @@
+"""Database models for Quant AI (Migrations 0001 and 0002).
+
+All timestamps are UTC TIMESTAMPTZ. Financial columns strictly use NUMERIC — never float.
+Portable SQLAlchemy 2 variants (`JSON`/`JSONB`, `Uuid`, `String`/`INET`) keep
+PostgreSQL DDL authoritative while enabling real async SQLite integration tests.
+"""
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from quant_core.enums import Role, UserStatus
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Integer,
+    LargeBinary,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
+from sqlalchemy.dialects.postgresql import INET, JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.types import JSON
+from uuid6 import uuid7
+
+from quant_api.db.base import Base, TimestampMixin, utc_now
+
+JSON_VARIANT = JSON().with_variant(JSONB, "postgresql")
+INET_VARIANT = String(64).with_variant(INET, "postgresql")
+
+
+class User(Base, TimestampMixin):
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(
+            f"role IN ('{Role.OWNER_ADMIN.value}', '{Role.TRADER.value}', '{Role.VIEWER.value}')",
+            name="role_valid",
+        ),
+        CheckConstraint(
+            f"status IN ('{UserStatus.ACTIVE.value}', '{UserStatus.SUSPENDED.value}', "
+            f"'{UserStatus.INVITED.value}')",
+            name="status_valid",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
+    display_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    role: Mapped[str] = mapped_column(String(32), nullable=False, default=Role.VIEWER.value)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default=UserStatus.INVITED.value
+    )
+    password_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ip_address: Mapped[str | None] = mapped_column(INET_VARIANT, nullable=True)
+    user_agent: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+    )
+
+
+class UserProfile(Base):
+    __tablename__ = "user_profiles"
+    __table_args__ = (
+        CheckConstraint("initial_capital_inr > 0", name="initial_capital_positive"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    initial_capital_inr: Mapped[Decimal] = mapped_column(
+        Numeric(18, 2),
+        nullable=False,
+        default=Decimal("100000.00"),
+    )
+    timezone: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        default="Asia/Kolkata",
+    )
+    notification_prefs_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON_VARIANT,
+        nullable=False,
+        default=dict,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False,
+    )
+
+
+class UserCredentialVault(Base):
+    __tablename__ = "user_credentials_vault"
+    __table_args__ = (
+        CheckConstraint("key_version > 0", name="key_version_positive"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    ciphertext: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    key_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False,
+    )
+
+
+class SystemMetadata(Base):
+    __tablename__ = "system_metadata"
+
+    key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    value_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False,
+    )
+
+
+class AuditEvent(Base):
+    __tablename__ = "audit_events"
+    __table_args__ = (
+        CheckConstraint("schema_version > 0", name="schema_version_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"),
+        Identity(always=True),
+        primary_key=True,
+    )
+    event_type: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    actor_user_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    request_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False)
+    source: Mapped[str] = mapped_column(String(64), nullable=False)
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+        index=True,
+    )
+
+
+class InstrumentMaster(Base):
+    __tablename__ = "instrument_master"
+    __table_args__ = (
+        CheckConstraint(
+            "underlying IN ('NIFTY', 'BANKNIFTY', 'INDIAVIX')",
+            name="underlying_valid",
+        ),
+        CheckConstraint(
+            "option_type IS NULL OR option_type IN ('CE', 'PE')",
+            name="option_type_valid",
+        ),
+        CheckConstraint("schema_version > 0", name="schema_version_positive"),
+        UniqueConstraint(
+            "exchange",
+            "segment",
+            "security_id",
+            "valid_from",
+            name="identity_window",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    exchange: Mapped[str] = mapped_column(String(16), nullable=False)
+    segment: Mapped[str] = mapped_column(String(16), nullable=False)
+    security_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    underlying: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    instrument_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    trading_symbol: Mapped[str] = mapped_column(String(64), nullable=False)
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    strike_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    option_type: Mapped[str | None] = mapped_column(String(4), nullable=True)
+    lot_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tick_size: Mapped[Decimal | None] = mapped_column(Numeric(10, 4), nullable=True)
+    valid_from: Mapped[date] = mapped_column(Date, nullable=False)
+    valid_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    source: Mapped[str] = mapped_column(String(32), nullable=False, default="dhanhq_v2")
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+
+class MarketCandle(Base):
+    __tablename__ = "market_candles"
+    __table_args__ = (
+        CheckConstraint("timeframe IN ('1m', '5m', '15m', '1d')", name="timeframe_valid"),
+        CheckConstraint("schema_version > 0", name="schema_version_positive"),
+        UniqueConstraint("instrument_id", "timeframe", "candle_exchange_ts", name="bar_key"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"),
+        Identity(always=True),
+        primary_key=True,
+    )
+    instrument_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("instrument_master.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    timeframe: Mapped[str] = mapped_column(String(8), nullable=False)
+    open: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    high: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    low: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    close: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    volume: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    open_interest: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    candle_exchange_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    received_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    source: Mapped[str] = mapped_column(String(32), nullable=False, default="dhanhq_v2")
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+
+class FeedHealthEvent(Base):
+    __tablename__ = "feed_health_events"
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"),
+        Identity(always=True),
+        primary_key=True,
+    )
+    feed_status: Mapped[str] = mapped_column(String(24), nullable=False)
+    data_quality: Mapped[str] = mapped_column(String(24), nullable=False)
+    clock_skew_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reconnect_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    details_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False, default=dict)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+        index=True,
+    )

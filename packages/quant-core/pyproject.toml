@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=75.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quant-core"
+version = "0.1.0"
+description = "Pure deterministic domain, instrument allowlist, market clock, and quantitative primitives for Quant AI"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.2.3",
+    "polars==1.24.0",
+    "scipy==1.15.2",
+    "tzdata==2025.1",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,31 @@
+# Database Design — Quant AI
+
+## 1. Storage Architecture
+
+| Store | Engine | Role | Status |
+| --- | --- | --- | --- |
+| Primary Relational Store | PostgreSQL 16 | Users, sessions, metadata, audit events, candles, news, alerts, journal | **Implemented (Starter schema + Alembic `0001`)** |
+| Low-Latency Cache / State | Redis 7 | Latest market state, health checks, pub/sub, alert cooldowns | **Implemented (Async client + readiness check)** |
+| Historical / Raw Archival | Apache Parquet (local / S3-compatible) | Immutable raw ticks, option chain snapshots, research datasets | **Planned (Phase 2 / Phase 6)** |
+
+## 2. Schema & Migration Conventions
+
+- **ORM & Migrations:** SQLAlchemy 2.0 async (`asyncpg`) + Alembic (`apps/api/alembic/`).
+- **Naming Conventions:** Explicit SQLAlchemy `MetaData(naming_convention=...)` for deterministic index, unique, check, and foreign-key names.
+- **Timestamps:** All `TIMESTAMPTZ` in UTC (`DateTime(timezone=True)`).
+- **Monetary Precision:** `NUMERIC(18, 4)` for prices and `NUMERIC(18, 2)` for currency amounts. Floating-point types are forbidden for financial columns.
+- **Nullability:** Missing data is `NULL`, never `0`.
+
+## 3. Implemented Migration History
+
+- `0001_initial_foundation.py`: Creates `users`, `system_metadata`, and `audit_events` with strict `CHECK` constraints matching canonical enums (`role`, `status`, `schema_version > 0`).
+- `0002_auth_sessions_profiles.py`: Creates `user_sessions`, `user_profiles` (`initial_capital_inr NUMERIC(18, 2) CHECK > 0`), and `user_credentials_vault` (`key_version > 0`).
+- `0003_market_data_infra.py`: Creates `instrument_master`, `market_candles` (`NUMERIC(18, 4)` OHLC, nullable `volume`/`open_interest`, separate `candle_exchange_ts` & `received_ts`), and `feed_health_events`.
+
+## 4. Planned Migrations
+
+- `0004_market_intelligence_snapshots` (Phase 3)
+- `0004_news_and_smart_alerts` (Phase 3)
+- `0005_options_analytics_snapshots` (Phase 4)
+- `0006_ai_agent_runs_and_trade_ideas` (Phase 5)
+- `0007_paper_trading_and_journal` (Phase 6)

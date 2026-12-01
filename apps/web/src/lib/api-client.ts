@@ -1,0 +1,169 @@
+import {
+  AdminUserListResponseSchema,
+  DhanTokenStatusResponseSchema,
+  ErrorEnvelopeSchema,
+  FeedStatusResponseSchema,
+  InstrumentListResponseSchema,
+  LivenessResponseSchema,
+  LoginResponseSchema,
+  LogoutResponseSchema,
+  MeResponseSchema,
+  ProfileSummarySchema,
+  ReadinessResponseSchema,
+  SystemInfoResponseSchema,
+  UserSummarySchema,
+  type AdminCreateUserRequest,
+  type AdminUpdateUserRequest,
+  type AdminUserListResponse,
+  type DhanTokenStatusResponse,
+  type DhanTokenStoreRequest,
+  type FeedStatusResponse,
+  type InstrumentListResponse,
+  type LivenessResponse,
+  type LoginRequest,
+  type LoginResponse,
+  type LogoutResponse,
+  type MeResponse,
+  type ProfileSummary,
+  type ProfileUpdateRequest,
+  type ReadinessResponse,
+  type SystemInfoResponse,
+  type UserSummary,
+} from "@quant-ai/api-contracts";
+import { z } from "zod";
+
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+
+const DEFAULT_TIMEOUT_MS = 10_000;
+
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId: string | null;
+
+  constructor(
+    message: string,
+    options: { status: number; code: string; requestId: string | null },
+  ) {
+    super(message);
+    this.name = "ApiClientError";
+    this.status = options.status;
+    this.code = options.code;
+    this.requestId = options.requestId;
+  }
+}
+
+async function fetchJson<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  options: {
+    method?: "GET" | "POST" | "PATCH" | "DELETE";
+    body?: unknown;
+    allowNonOk?: boolean;
+  } = {},
+): Promise<T> {
+  const { method = "GET", body, allowNonOk = false } = options;
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: {
+      Accept: "application/json",
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    credentials: "include",
+    cache: "no-store",
+    signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
+  });
+
+  const raw: unknown = await response.json();
+
+  if (!response.ok && !allowNonOk) {
+    const parsedError = ErrorEnvelopeSchema.safeParse(raw);
+    if (parsedError.success) {
+      throw new ApiClientError(parsedError.data.error.message, {
+        status: response.status,
+        code: parsedError.data.error.code,
+        requestId: parsedError.data.error.request_id,
+      });
+    }
+    throw new ApiClientError(
+      `API request failed (${response.status}) for ${path}`,
+      {
+        status: response.status,
+        code: "HTTP_ERROR",
+        requestId: response.headers.get("X-Request-Id"),
+      },
+    );
+  }
+
+  return schema.parse(raw);
+}
+
+export const quantApiClient = {
+  getLiveness: (): Promise<LivenessResponse> =>
+    fetchJson("/api/v1/health/live", LivenessResponseSchema),
+
+  getReadiness: (): Promise<ReadinessResponse> =>
+    fetchJson("/api/v1/health/ready", ReadinessResponseSchema, {
+      allowNonOk: true,
+    }),
+
+  getSystemInfo: (): Promise<SystemInfoResponse> =>
+    fetchJson("/api/v1/system/info", SystemInfoResponseSchema),
+
+  login: (payload: LoginRequest): Promise<LoginResponse> =>
+    fetchJson("/api/v1/auth/login", LoginResponseSchema, {
+      method: "POST",
+      body: payload,
+    }),
+
+  logout: (): Promise<LogoutResponse> =>
+    fetchJson("/api/v1/auth/logout", LogoutResponseSchema, {
+      method: "POST",
+    }),
+
+  getMe: (): Promise<MeResponse> =>
+    fetchJson("/api/v1/auth/me", MeResponseSchema),
+
+  getProfile: (): Promise<ProfileSummary> =>
+    fetchJson("/api/v1/profile", ProfileSummarySchema),
+
+  updateProfile: (payload: ProfileUpdateRequest): Promise<ProfileSummary> =>
+    fetchJson("/api/v1/profile", ProfileSummarySchema, {
+      method: "PATCH",
+      body: payload,
+    }),
+
+  listAdminUsers: (): Promise<AdminUserListResponse> =>
+    fetchJson("/api/v1/admin/users", AdminUserListResponseSchema),
+
+  createAdminUser: (payload: AdminCreateUserRequest): Promise<UserSummary> =>
+    fetchJson("/api/v1/admin/users", UserSummarySchema, {
+      method: "POST",
+      body: payload,
+    }),
+
+  updateAdminUser: (
+    userId: string,
+    payload: AdminUpdateUserRequest,
+  ): Promise<UserSummary> =>
+    fetchJson(`/api/v1/admin/users/${userId}`, UserSummarySchema, {
+      method: "PATCH",
+      body: payload,
+    }),
+
+  getFeedStatus: (): Promise<FeedStatusResponse> =>
+    fetchJson("/api/v1/market/feed/status", FeedStatusResponseSchema),
+
+  listInstruments: (): Promise<InstrumentListResponse> =>
+    fetchJson("/api/v1/market/instruments", InstrumentListResponseSchema),
+
+  upsertDhanToken: (
+    payload: DhanTokenStoreRequest,
+  ): Promise<DhanTokenStatusResponse> =>
+    fetchJson("/api/v1/admin/dhan/token", DhanTokenStatusResponseSchema, {
+      method: "POST",
+      body: payload,
+    }),
+};
