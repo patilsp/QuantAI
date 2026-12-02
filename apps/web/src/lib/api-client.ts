@@ -3,32 +3,38 @@ import {
   DhanTokenStatusResponseSchema,
   ErrorEnvelopeSchema,
   FeedStatusResponseSchema,
+  InstrumentIntelligenceResponseSchema,
   InstrumentListResponseSchema,
   LivenessResponseSchema,
   LoginResponseSchema,
   LogoutResponseSchema,
+  MarketOverviewResponseSchema,
   MeResponseSchema,
   ProfileSummarySchema,
   ReadinessResponseSchema,
   SystemInfoResponseSchema,
   UserSummarySchema,
+  VixContextResponseSchema,
   type AdminCreateUserRequest,
   type AdminUpdateUserRequest,
   type AdminUserListResponse,
   type DhanTokenStatusResponse,
   type DhanTokenStoreRequest,
   type FeedStatusResponse,
+  type InstrumentIntelligenceResponse,
   type InstrumentListResponse,
   type LivenessResponse,
   type LoginRequest,
   type LoginResponse,
   type LogoutResponse,
+  type MarketOverviewResponse,
   type MeResponse,
   type ProfileSummary,
   type ProfileUpdateRequest,
   type ReadinessResponse,
   type SystemInfoResponse,
   type UserSummary,
+  type VixContextResponse,
 } from "@quant-ai/api-contracts";
 import { z } from "zod";
 
@@ -166,4 +172,18 @@ export const quantApiClient = {
       method: "POST",
       body: payload,
     }),
+
+  getMarketOverview: (): Promise<MarketOverviewResponse> =>
+    fetchJson("/api/v1/intelligence/overview", MarketOverviewResponseSchema),
+
+  getInstrumentIntelligence: (
+    instrument: "NIFTY" | "BANKNIFTY",
+  ): Promise<InstrumentIntelligenceResponse> =>
+    fetchJson(
+      `/api/v1/intelligence/${instrument}`,
+      InstrumentIntelligenceResponseSchema,
+    ),
+
+  getVixContext: (): Promise<VixContextResponse> =>
+    fetchJson("/api/v1/intelligence/vix", VixContextResponseSchema),
 };

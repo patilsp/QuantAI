@@ -274,3 +274,60 @@ class FeedHealthEvent(Base):
         nullable=False,
         index=True,
     )
+
+
+class IntradayLevel(Base):
+    __tablename__ = "intraday_levels"
+    __table_args__ = (
+        UniqueConstraint("instrument_id", "trade_date_ist", name="instrument_date"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    instrument_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("instrument_master.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    trade_date_ist: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    prev_day_high: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    prev_day_low: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    prev_day_close: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    or_15m_high: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    or_15m_low: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    or_30m_high: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    or_30m_low: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    session_vwap: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    computed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+    )
+
+
+class IndicatorSnapshot(Base):
+    __tablename__ = "indicator_snapshots"
+    __table_args__ = (
+        CheckConstraint("timeframe IN ('1m', '5m', '15m', '1d')", name="timeframe_valid"),
+        CheckConstraint("schema_version > 0", name="schema_version_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"),
+        Identity(always=True),
+        primary_key=True,
+    )
+    instrument_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("instrument_master.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    timeframe: Mapped[str] = mapped_column(String(8), nullable=False)
+    bar_exchange_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    indicators_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False)
+    data_quality: Mapped[str] = mapped_column(String(24), nullable=False)
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    computed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+    )

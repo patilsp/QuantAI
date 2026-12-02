@@ -21,10 +21,11 @@
 - `0001_initial_foundation.py`: Creates `users`, `system_metadata`, and `audit_events` with strict `CHECK` constraints matching canonical enums (`role`, `status`, `schema_version > 0`).
 - `0002_auth_sessions_profiles.py`: Creates `user_sessions`, `user_profiles` (`initial_capital_inr NUMERIC(18, 2) CHECK > 0`), and `user_credentials_vault` (`key_version > 0`).
 - `0003_market_data_infra.py`: Creates `instrument_master`, `market_candles` (`NUMERIC(18, 4)` OHLC, nullable `volume`/`open_interest`, separate `candle_exchange_ts` & `received_ts`), and `feed_health_events`.
+- `0004_market_intelligence.py`: Creates `intraday_levels` (`NUMERIC(18, 4)` PDH/PDL/PDC, OR 15m/30m, session VWAP) and `indicator_snapshots`.
 
 ## 4. Planned Migrations
 
-- `0004_market_intelligence_snapshots` (Phase 3)
+- `0005_news_intelligence` (Phase 4)
 - `0004_news_and_smart_alerts` (Phase 3)
 - `0005_options_analytics_snapshots` (Phase 4)
 - `0006_ai_agent_runs_and_trade_ideas` (Phase 5)

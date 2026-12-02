@@ -1,6 +1,6 @@
 # PHASE 03 — Market Intelligence
 
-**Phase Status:** `NOT IMPLEMENTED`  
+**Phase Status:** `IMPLEMENTED` (`P03-T01`–`P03-T06` implemented & verified)  
 **Target Migration(s):** `0004_market_intelligence_snapshots.py`
 
 ---
@@ -74,9 +74,9 @@ Deliver a high-signal intraday Market Intelligence workspace for `NIFTY`, `BANKN
 
 | Task ID | Title | Priority | Dependencies | Acceptance Criteria | Status |
 | --- | --- | --- | --- | --- | --- |
-| `P03-T01` | Pure VWAP (with null-volume guard) & Opening Range (15m/30m) in `quant-core` | P0 | Phase 2 | Unit + Hypothesis tests pass; zero-volume returns `None`, never `NaN`/`0` | `NOT IMPLEMENTED` |
-| `P03-T02` | Pure core indicators (EMA, ATR, RSI) & market structure (PDH/PDL/PDC, swings) | P0 | Phase 2 | Matches deterministic reference vectors; warm-up bars return `None` | `NOT IMPLEMENTED` |
-| `P03-T03` | Multi-timeframe (`1m`/`5m`/`15m`/`1d`) alignment evaluator in `quant-core` | P0 | `P03-T01`, `P03-T02` | Deterministic structure state without lookahead bias | `NOT IMPLEMENTED` |
-| `P03-T04` | Alembic migration `0004` (`intraday_levels`, `indicator_snapshots`) & compute service | P0 | `P03-T03` | Levels compute on session open/bar close; idempotent upserts | `NOT IMPLEMENTED` |
-| `P03-T05` | Intelligence REST endpoints (`/overview`, `/{instrument}`, `/vix`) + Zod contracts | P0 | `P03-T04` | Authenticated endpoints return `X-Data-Quality` and strict Zod-verified payloads | `NOT IMPLEMENTED` |
-| `P03-T06` | Frontend NIFTY, BANKNIFTY, INDIAVIX & MTF Intelligence Dashboard (`/market`) | P1 | `P03-T05` | Clean tabular UI; handles stale/null states explicitly; tests & build pass | `NOT IMPLEMENTED` |
+| `P03-T01` | Pure VWAP (with null-volume guard) & Opening Range (15m/30m) in `quant-core` | P0 | Phase 2 | Unit + Hypothesis tests pass; zero-volume returns `None`, never `NaN`/`0` | `IMPLEMENTED` |
+| `P03-T02` | Pure core indicators (EMA, ATR, RSI) & market structure (PDH/PDL/PDC, swings) | P0 | Phase 2 | Matches deterministic reference vectors; warm-up bars return `None` | `IMPLEMENTED` |
+| `P03-T03` | Multi-timeframe (`1m`/`5m`/`15m`/`1d`) alignment evaluator in `quant-core` | P0 | `P03-T01`, `P03-T02` | Deterministic structure state without lookahead bias | `IMPLEMENTED` |
+| `P03-T04` | Alembic migration `0004` (`intraday_levels`, `indicator_snapshots`) & compute service | P0 | `P03-T03` | Levels compute on session open/bar close; idempotent upserts | `IMPLEMENTED` |
+| `P03-T05` | Intelligence REST endpoints (`/overview`, `/{instrument}`, `/vix`) + Zod contracts | P0 | `P03-T04` | Authenticated endpoints return `X-Data-Quality` and strict Zod-verified payloads | `IMPLEMENTED` |
+| `P03-T06` | Frontend NIFTY, BANKNIFTY, INDIAVIX & MTF Intelligence Dashboard (`/market`) | P1 | `P03-T05` | Clean tabular UI; handles stale/null states explicitly; tests & build pass | `IMPLEMENTED` |

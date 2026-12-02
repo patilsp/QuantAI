@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   ErrorEnvelopeSchema,
   FeedStatusResponseSchema,
+  MarketOverviewResponseSchema,
   MeResponseSchema,
   SystemInfoResponseSchema,
 } from "@quant-ai/api-contracts";
@@ -104,9 +105,60 @@ describe("Quant AI Phase 1 Frontend", () => {
     expect(screen.queryByText(/Create account/i)).not.toBeInTheDocument();
   });
 
-  it("renders Phase 2 Market Intelligence placeholder without fabricated data", () => {
-    render(<MarketIntelligencePage />);
-    expect(screen.getByText("Market Intelligence")).toBeInTheDocument();
-    expect(screen.getByText(/Scheduled — Phase 2/i)).toBeInTheDocument();
+  it("validates MarketOverviewResponseSchema and renders /market cleanly", () => {
+    const overview = MarketOverviewResponseSchema.parse({
+      trade_date_ist: "2026-12-02",
+      data_quality: "valid",
+      session_phase: "open",
+      nifty: {
+        instrument: "NIFTY",
+        trade_date_ist: "2026-12-02",
+        data_quality: "valid",
+        session_phase: "open",
+        spot_close: "24599.0000",
+        session_vwap: null,
+        vwap_reason: "volume_unavailable",
+        or_15m_state: "above",
+        mtf_consensus: "aligned_bullish",
+        mtf_timeframes: [{ timeframe: "5m", direction: "bullish" }],
+        recent_swings: [],
+        computed_at_utc: "2026-12-02T05:30:00Z",
+      },
+      banknifty: {
+        instrument: "BANKNIFTY",
+        trade_date_ist: "2026-12-02",
+        data_quality: "valid",
+        session_phase: "open",
+        or_15m_state: "unknown",
+        mtf_consensus: "insufficient_data",
+        mtf_timeframes: [],
+        recent_swings: [],
+        computed_at_utc: "2026-12-02T05:30:00Z",
+      },
+      indiavix: {
+        instrument: "INDIAVIX",
+        context_only: true,
+        data_quality: "valid",
+        session_phase: "open",
+        spot_close: "14.0000",
+        regime: "normal",
+        computed_at_utc: "2026-12-02T05:30:00Z",
+      },
+      computed_at_utc: "2026-12-02T05:30:00Z",
+    });
+    expect(overview.nifty.session_vwap).toBeNull();
+    expect(overview.indiavix.context_only).toBe(true);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MarketIntelligencePage />
+      </QueryClientProvider>,
+    );
+    expect(
+      screen.getByText(/Loading NIFTY, BANKNIFTY, and INDIAVIX intelligence/i),
+    ).toBeInTheDocument();
   });
 });
