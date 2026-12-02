@@ -19,6 +19,8 @@ import {
   FeedStatusResponseSchema,
   InstrumentIntelligenceResponseSchema,
   InstrumentListResponseSchema,
+  JournalEntryViewSchema,
+  JournalListResponseSchema,
   LivenessResponseSchema,
   LoginResponseSchema,
   LogoutResponseSchema,
@@ -27,8 +29,13 @@ import {
   NewsItemListResponseSchema,
   NewsSourceListResponseSchema,
   OptionChainResponseSchema,
+  PaperEntryResponseSchema,
+  PaperPerformanceResponseSchema,
+  PaperPositionListResponseSchema,
+  PaperPositionViewSchema,
   ProfileSummarySchema,
   ReadinessResponseSchema,
+  RiskProfileViewSchema,
   StrategyListResponseSchema,
   SystemInfoResponseSchema,
   UserSummarySchema,
@@ -58,6 +65,8 @@ import {
   type FeedStatusResponse,
   type InstrumentIntelligenceResponse,
   type InstrumentListResponse,
+  type JournalEntryView,
+  type JournalListResponse,
   type LivenessResponse,
   type LoginRequest,
   type LoginResponse,
@@ -67,7 +76,12 @@ import {
   type NewsItemListResponse,
   type NewsSourceListResponse,
   type OptionChainResponse,
+  type PaperEntryResponse,
+  type PaperPerformanceResponse,
+  type PaperPositionListResponse,
+  type PaperPositionView,
   type ProfileSummary,
+  type RiskProfileView,
   type RunBriefingRequest,
   type StrategyListResponse,
   type ProfileUpdateRequest,
@@ -106,15 +120,17 @@ async function fetchJson<T>(
   options: {
     method?: "GET" | "POST" | "PATCH" | "DELETE";
     body?: unknown;
+    headers?: Record<string, string>;
     allowNonOk?: boolean;
   } = {},
 ): Promise<T> {
-  const { method = "GET", body, allowNonOk = false } = options;
+  const { method = "GET", body, headers, allowNonOk = false } = options;
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method,
     headers: {
       Accept: "application/json",
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(headers ?? {}),
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
     credentials: "include",
@@ -325,6 +341,49 @@ export const quantApiClient = {
     payload: Partial<CreateExperimentRequest> & { strategy_name: string; dataset_id: string },
   ): Promise<ExperimentDetailResponse> =>
     fetchJson("/api/v1/research/experiments", ExperimentDetailResponseSchema, {
+      method: "POST",
+      body: payload,
+    }),
+
+  getRiskProfile: (): Promise<RiskProfileView> =>
+    fetchJson("/api/v1/risk/profile", RiskProfileViewSchema),
+
+  updateRiskProfile: (payload: Record<string, unknown>): Promise<RiskProfileView> =>
+    fetchJson("/api/v1/risk/profile", RiskProfileViewSchema, {
+      method: "PATCH",
+      body: payload,
+    }),
+
+  submitPaperEntry: (
+    payload: Record<string, unknown>,
+    idempotencyKey: string,
+  ): Promise<PaperEntryResponse> =>
+    fetchJson("/api/v1/paper/entries", PaperEntryResponseSchema, {
+      method: "POST",
+      body: payload,
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
+
+  listPaperPositions: (): Promise<PaperPositionListResponse> =>
+    fetchJson("/api/v1/paper/positions", PaperPositionListResponseSchema),
+
+  closePaperPosition: (
+    positionId: string,
+    exitReferencePrice: number,
+  ): Promise<PaperPositionView> =>
+    fetchJson(`/api/v1/paper/positions/${positionId}/close`, PaperPositionViewSchema, {
+      method: "POST",
+      body: { exit_reference_price: exitReferencePrice },
+    }),
+
+  getPaperPerformance: (): Promise<PaperPerformanceResponse> =>
+    fetchJson("/api/v1/paper/performance", PaperPerformanceResponseSchema),
+
+  listJournalEntries: (): Promise<JournalListResponse> =>
+    fetchJson("/api/v1/journal", JournalListResponseSchema),
+
+  createJournalEntry: (payload: Record<string, unknown>): Promise<JournalEntryView> =>
+    fetchJson("/api/v1/journal", JournalEntryViewSchema, {
       method: "POST",
       body: payload,
     }),

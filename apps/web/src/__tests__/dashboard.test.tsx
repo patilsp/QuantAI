@@ -10,6 +10,7 @@ import {
   MeResponseSchema,
   NewsItemListResponseSchema,
   OptionChainResponseSchema,
+  PaperPerformanceResponseSchema,
   StrategyListResponseSchema,
   SystemInfoResponseSchema,
 } from "@quant-ai/api-contracts";
@@ -255,5 +256,19 @@ describe("Quant AI Phase 1 Frontend", () => {
       ],
     });
     expect(strategies.strategies[0]?.name).toBe("vwap_momentum_buy");
+
+    const perf = PaperPerformanceResponseSchema.parse({
+      allocated_capital_inr: "100000.00",
+      currently_deployed_inr: "9000.00",
+      capital_utilization_pct: "9.00",
+      open_positions: 1,
+      closed_trades: 0,
+      realized_pnl_inr: "0.00",
+      total_costs_inr: "0.00",
+      win_rate_pct: null,
+      expectancy_inr: null,
+      manual_halt: false,
+    });
+    expect(perf.allocated_capital_inr).toBe("100000.00");
   });
 });

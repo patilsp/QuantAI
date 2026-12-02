@@ -758,3 +758,162 @@ class BacktestTrade(Base):
     net_pnl: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
     entry_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     exit_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class RiskProfile(Base):
+    __tablename__ = "risk_profiles"
+    __table_args__ = (
+        CheckConstraint("allocated_capital_inr > 0", name="capital_positive"),
+        CheckConstraint("max_trades_per_day > 0", name="max_trades_positive"),
+        CheckConstraint("max_concurrent_positions > 0", name="max_concurrent_positive"),
+        CheckConstraint("max_consecutive_losses > 0", name="max_consec_positive"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    allocated_capital_inr: Mapped[Decimal] = mapped_column(
+        Numeric(18, 2), nullable=False, default=Decimal("100000.00")
+    )
+    max_daily_loss_inr: Mapped[Decimal] = mapped_column(
+        Numeric(18, 2), nullable=False, default=Decimal("3000.00")
+    )
+    max_risk_per_trade_inr: Mapped[Decimal] = mapped_column(
+        Numeric(18, 2), nullable=False, default=Decimal("1500.00")
+    )
+    max_deployment_pct: Mapped[Decimal] = mapped_column(
+        Numeric(5, 2), nullable=False, default=Decimal("30.00")
+    )
+    max_trades_per_day: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    max_concurrent_positions: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    max_consecutive_losses: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
+    manual_halt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class RiskGateEvaluation(Base):
+    __tablename__ = "risk_gate_evaluations"
+    __table_args__ = (
+        CheckConstraint("decision IN ('allowed', 'blocked')", name="decision_valid"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    decision: Mapped[str] = mapped_column(String(16), nullable=False)
+    reasons_json: Mapped[list[str]] = mapped_column(JSON_VARIANT, nullable=False, default=list)
+    input_snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False)
+    evaluated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class PaperOrder(Base):
+    __tablename__ = "paper_orders"
+    __table_args__ = (
+        CheckConstraint("instrument IN ('NIFTY', 'BANKNIFTY')", name="instrument_valid"),
+        CheckConstraint("option_type IN ('CE', 'PE')", name="option_type_valid"),
+        CheckConstraint("side IN ('BUY')", name="side_buy_only"),
+        CheckConstraint("product_type IN ('INTRADAY')", name="product_intraday_only"),
+        CheckConstraint("order_action IN ('ENTRY_BUY', 'EXIT_CLOSE')", name="action_valid"),
+        CheckConstraint("qty > 0", name="qty_positive"),
+        CheckConstraint(
+            "status IN ('pending', 'filled', 'rejected', 'cancelled')", name="status_valid"
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    risk_eval_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("risk_gate_evaluations.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    instrument: Mapped[str] = mapped_column(String(16), nullable=False)
+    option_type: Mapped[str] = mapped_column(String(4), nullable=False)
+    strike_price: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    expiry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    side: Mapped[str] = mapped_column(String(8), nullable=False, default="BUY")
+    product_type: Mapped[str] = mapped_column(String(16), nullable=False, default="INTRADAY")
+    order_action: Mapped[str] = mapped_column(String(16), nullable=False)
+    qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    fill_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    costs_inr: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(96), unique=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    filled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PaperPosition(Base):
+    __tablename__ = "paper_positions"
+    __table_args__ = (
+        CheckConstraint("qty > 0", name="qty_positive"),
+        CheckConstraint(
+            "status IN ('open', 'closed', 'expired', 'squared_off')", name="status_valid"
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    instrument: Mapped[str] = mapped_column(String(16), nullable=False)
+    option_type: Mapped[str] = mapped_column(String(4), nullable=False)
+    strike_price: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    expiry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    avg_entry_price: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    stop_loss_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    target_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    exit_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    costs_inr: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
+    realized_pnl_inr: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open", index=True)
+    opened_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class TradeJournalEntry(Base, TimestampMixin):
+    __tablename__ = "trade_journal_entries"
+    __table_args__ = (
+        CheckConstraint("execution_mode IN ('paper', 'manual_live_log')", name="mode_valid"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    paper_position_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("paper_positions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    execution_mode: Mapped[str] = mapped_column(String(16), nullable=False, default="paper")
+    setup_tag: Mapped[str] = mapped_column(String(64), nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    post_trade_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    emotion_tag: Mapped[str | None] = mapped_column(String(32), nullable=True)

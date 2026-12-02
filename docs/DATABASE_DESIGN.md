@@ -27,7 +27,8 @@
 - `0007_ai_agent_workforce_and_approvals.py`: Creates `agent_runs`, `market_assessments` (`AssessmentVerdict` check constraint with zero buy/sell commands), and `agent_approval_requests` (`pending_review` human-approval queue).
 - `0008_options_intelligence.py`: Creates `option_chain_snapshots` and `option_contract_quotes` (`NUMERIC(18, 4)` prices, `NUMERIC(9, 6)` Greeks/IV, nullable missing quotes, `CE`/`PE` check constraint).
 - `0009_quantitative_research_and_experiments.py`: Creates `research_datasets`, `research_experiments`, and `backtest_trades` (`side IN ('BUY')`, `NUMERIC(18, 4)` prices, `NUMERIC(18, 2)` INR PnL/costs).
+- `0010_risk_guardian_paper_trading_and_journal.py`: Creates `risk_profiles`, `risk_gate_evaluations`, `paper_orders` (`risk_eval_id NOT NULL`, `BUY`/`INTRADAY` only, unique `idempotency_key`), `paper_positions`, and `trade_journal_entries`.
 
 ## 4. Planned Migrations
 
-- `0010_risk_guardian_and_trade_journal` (Phase 9)
+- `0011_engineering_autonomy_proposals` (Phase 10)

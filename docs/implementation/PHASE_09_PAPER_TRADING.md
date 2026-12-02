@@ -1,6 +1,6 @@
 # PHASE 09 — Paper Trading
 
-**Phase Status:** `NOT IMPLEMENTED`  
+**Phase Status:** `IMPLEMENTED`  
 **Target Migration(s):** `0010_risk_guardian_paper_trading_and_journal.py`
 
 ---
@@ -85,9 +85,9 @@ Provide a realistic, risk-controlled Paper Trading and Trade Journaling environm
 
 | Task ID | Title | Priority | Dependencies | Acceptance Criteria | Status |
 | --- | --- | --- | --- | --- | --- |
-| `P09-T01` | Deterministic `RiskGuardian` & position sizing engine in `quant-core` | P0 | Phase 2, Phase 7 | 100% branch coverage across all `RiskBlockReason` values; Hypothesis tests pass | `NOT IMPLEMENTED` |
-| `P09-T02` | Alembic migration `0010` (`risk_profiles`, `risk_gate_evaluations`, `paper_orders`, `paper_positions`, `trade_journal_entries`) | P0 | Phase 1, Phase 8 | Upgrade/downgrade passes; `risk_eval_id NOT NULL`, `BUY`/`INTRADAY`, `NUMERIC` enforced | `NOT IMPLEMENTED` |
-| `P09-T03` | Paper execution service with `Idempotency-Key`, live bid/ask fill sim & NSE cost model | P0 | `P09-T01`, `P09-T02` | Blocked risk evaluations return `422 RISK_GATE_BLOCKED`; replay is idempotent | `NOT IMPLEMENTED` |
-| `P09-T04` | `workers/paper-engine` MTM tracker, SL/target sim & 15:15 IST auto-square-off | P0 | `P09-T03` | Clock-injected tests verify 15:15 IST square-off and stale-feed handling | `NOT IMPLEMENTED` |
-| `P09-T05` | Risk, Paper Trading, Performance & Trade Journal REST APIs + Zod contracts | P0 | `P09-T03` | Per-user isolation and exact `Decimal` PnL/cost reporting verified | `NOT IMPLEMENTED` |
-| `P09-T06` | Frontend Paper Trading Desk (`/paper`) & Trade Journal (`/journal`) | P1 | `P09-T05` | Clear paper-only banner, Risk Guardian status, journal CRUD, Vitest + build pass | `NOT IMPLEMENTED` |
+| `P09-T01` | Deterministic `RiskGuardian` & position sizing engine in `quant-core` | P0 | Phase 2, Phase 7 | 100% branch coverage across all `RiskBlockReason` values; Hypothesis tests pass | `IMPLEMENTED` |
+| `P09-T02` | Alembic migration `0010` (`risk_profiles`, `risk_gate_evaluations`, `paper_orders`, `paper_positions`, `trade_journal_entries`) | P0 | Phase 1, Phase 8 | Upgrade/downgrade passes; `risk_eval_id NOT NULL`, `BUY`/`INTRADAY`, `NUMERIC` enforced | `IMPLEMENTED` |
+| `P09-T03` | Paper execution service with `Idempotency-Key`, live bid/ask fill sim & NSE cost model | P0 | `P09-T01`, `P09-T02` | Blocked risk evaluations return `422 RISK_GATE_BLOCKED`; replay is idempotent | `IMPLEMENTED` |
+| `P09-T04` | `workers/paper-engine` MTM tracker, SL/target sim & 15:15 IST auto-square-off | P0 | `P09-T03` | Clock-injected tests verify 15:15 IST square-off and stale-feed handling | `IMPLEMENTED` |
+| `P09-T05` | Risk, Paper Trading, Performance & Trade Journal REST APIs + Zod contracts | P0 | `P09-T03` | Per-user isolation and exact `Decimal` PnL/cost reporting verified | `IMPLEMENTED` |
+| `P09-T06` | Frontend Paper Trading Desk (`/paper`) & Trade Journal (`/journal`) | P1 | `P09-T05` | Clear paper-only banner, Risk Guardian status, journal CRUD, Vitest + build pass | `IMPLEMENTED` |

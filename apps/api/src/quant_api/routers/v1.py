@@ -8,9 +8,11 @@ from quant_api.routers import (
     auth,
     health,
     intelligence,
+    journal,
     market_data,
     news,
     options,
+    paper_trading,
     profile,
     research,
     users,
@@ -28,3 +30,5 @@ api_v1_router.include_router(alerts.router)
 api_v1_router.include_router(agents.router)
 api_v1_router.include_router(options.router)
 api_v1_router.include_router(research.router)
+api_v1_router.include_router(paper_trading.router)
+api_v1_router.include_router(journal.router)

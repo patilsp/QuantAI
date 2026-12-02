@@ -7,6 +7,7 @@ import {
   Activity,
   BarChart3,
   Bell,
+  BookOpen,
   Bot,
   FlaskConical,
   LayoutDashboard,
@@ -17,6 +18,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Users,
+  Wallet,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +33,8 @@ const NAV_ITEMS = [
   { href: "/agents", label: "AI Research Desk", icon: Bot, phase: "Live" },
   { href: "/analytics", label: "Options Analytics", icon: BarChart3, phase: "Live" },
   { href: "/research", label: "Research Lab", icon: FlaskConical, phase: "Live" },
+  { href: "/paper", label: "Paper Desk", icon: Wallet, phase: "Live" },
+  { href: "/journal", label: "Trade Journal", icon: BookOpen, phase: "Live" },
   { href: "/settings", label: "Profile & Capital", icon: Settings, phase: "Live" },
   { href: "/system/feed", label: "Feed Health", icon: Activity, phase: "Phase 2" },
   { href: "/system", label: "System Health", icon: SlidersHorizontal, phase: "Live" },
