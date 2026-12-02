@@ -395,3 +395,102 @@ class NewsItem(Base):
     ai_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     ai_model: Mapped[str | None] = mapped_column(String(64), nullable=True)
     schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+
+class AlertRule(Base, TimestampMixin):
+    __tablename__ = "alert_rules"
+    __table_args__ = (
+        CheckConstraint(
+            "rule_type IN ('price', 'technical', 'news', 'volatility', 'system_health')",
+            name="rule_type_valid",
+        ),
+        CheckConstraint(
+            "instrument IS NULL OR instrument IN ('NIFTY', 'BANKNIFTY', 'INDIAVIX')",
+            name="instrument_valid",
+        ),
+        CheckConstraint(
+            "severity IN ('critical', 'high', 'medium', 'info')",
+            name="severity_valid",
+        ),
+        CheckConstraint("cooldown_seconds >= 60", name="cooldown_min"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    rule_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    instrument: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    condition_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False, default="medium")
+    channels_json: Mapped[list[str]] = mapped_column(JSON_VARIANT, nullable=False, default=list)
+    cooldown_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=300)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class AlertEvent(Base):
+    __tablename__ = "alert_events"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('active', 'fired', 'suppressed', 'expired', 'resolved')",
+            name="status_valid",
+        ),
+        CheckConstraint(
+            "severity IN ('critical', 'high', 'medium', 'info')",
+            name="severity_valid",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    rule_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("alert_rules.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    dedupe_key: Mapped[str] = mapped_column(String(96), unique=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    trigger_snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False)
+    data_quality: Mapped[str] = mapped_column(String(16), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class AlertDelivery(Base):
+    __tablename__ = "alert_deliveries"
+    __table_args__ = (
+        CheckConstraint(
+            "channel IN ('in_app', 'browser', 'telegram', 'email')",
+            name="channel_valid",
+        ),
+        CheckConstraint(
+            "delivery_status IN ('pending', 'sent', 'failed')",
+            name="status_valid",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    event_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("alert_events.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    channel: Mapped[str] = mapped_column(String(16), nullable=False)
+    delivery_status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -23,10 +23,11 @@
 - `0003_market_data_infra.py`: Creates `instrument_master`, `market_candles` (`NUMERIC(18, 4)` OHLC, nullable `volume`/`open_interest`, separate `candle_exchange_ts` & `received_ts`), and `feed_health_events`.
 - `0004_market_intelligence.py`: Creates `intraday_levels` (`NUMERIC(18, 4)` PDH/PDL/PDC, OR 15m/30m, session VWAP) and `indicator_snapshots`.
 - `0005_news_intelligence.py`: Creates `news_sources` and `news_items` (unique `dedupe_key`, trust-tier & impact checks).
+- `0006_smart_alerts.py`: Creates `alert_rules`, `alert_events` (unique `dedupe_key`), and `alert_deliveries`.
 
 ## 4. Planned Migrations
 
-- `0006_smart_alerts` (Phase 5)
+- `0007_ai_agent_workforce_and_approvals` (Phase 6)
 - `0004_news_and_smart_alerts` (Phase 3)
 - `0005_options_analytics_snapshots` (Phase 4)
 - `0006_ai_agent_runs_and_trade_ideas` (Phase 5)

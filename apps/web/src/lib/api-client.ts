@@ -1,5 +1,9 @@
 import {
   AdminUserListResponseSchema,
+  AlertEventListResponseSchema,
+  AlertEventSummarySchema,
+  AlertRuleListResponseSchema,
+  AlertRuleSummarySchema,
   DhanTokenStatusResponseSchema,
   ErrorEnvelopeSchema,
   FeedStatusResponseSchema,
@@ -20,6 +24,11 @@ import {
   type AdminCreateUserRequest,
   type AdminUpdateUserRequest,
   type AdminUserListResponse,
+  type AlertEventListResponse,
+  type AlertEventSummary,
+  type AlertRuleCreateRequest,
+  type AlertRuleListResponse,
+  type AlertRuleSummary,
   type DhanTokenStatusResponse,
   type DhanTokenStoreRequest,
   type FeedStatusResponse,
@@ -204,4 +213,21 @@ export const quantApiClient = {
 
   listNewsSources: (): Promise<NewsSourceListResponse> =>
     fetchJson("/api/v1/news/sources", NewsSourceListResponseSchema),
+
+  listAlertRules: (): Promise<AlertRuleListResponse> =>
+    fetchJson("/api/v1/alerts/rules", AlertRuleListResponseSchema),
+
+  createAlertRule: (payload: AlertRuleCreateRequest): Promise<AlertRuleSummary> =>
+    fetchJson("/api/v1/alerts/rules", AlertRuleSummarySchema, {
+      method: "POST",
+      body: payload,
+    }),
+
+  listAlertEvents: (): Promise<AlertEventListResponse> =>
+    fetchJson("/api/v1/alerts/events", AlertEventListResponseSchema),
+
+  acknowledgeAlertEvent: (eventId: string): Promise<AlertEventSummary> =>
+    fetchJson(`/api/v1/alerts/events/${eventId}/acknowledge`, AlertEventSummarySchema, {
+      method: "POST",
+    }),
 };

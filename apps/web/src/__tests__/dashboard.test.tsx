@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  AlertRuleSummarySchema,
   ErrorEnvelopeSchema,
   FeedStatusResponseSchema,
   MarketOverviewResponseSchema,
@@ -185,5 +186,19 @@ describe("Quant AI Phase 1 Frontend", () => {
       next_cursor: null,
     });
     expect(newsList.items[0]?.verification_status).toBe("verified_official");
+
+    const alertRule = AlertRuleSummarySchema.parse({
+      id: "01938184-1234-7000-8000-000000000020",
+      name: "NIFTY > 24500",
+      rule_type: "price",
+      instrument: "NIFTY",
+      condition_json: { operator: "above", threshold: "24500" },
+      severity: "high",
+      channels: ["in_app", "telegram"],
+      cooldown_seconds: 300,
+      enabled: true,
+      created_at: "2026-12-02T05:00:00Z",
+    });
+    expect(alertRule.cooldown_seconds).toBe(300);
   });
 });

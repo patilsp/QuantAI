@@ -1,6 +1,6 @@
 # PHASE 05 — Smart Alerts
 
-**Phase Status:** `NOT IMPLEMENTED`  
+**Phase Status:** `IMPLEMENTED` (`P05-T01`–`P05-T06` implemented & verified)  
 **Target Migration(s):** `0006_smart_alerts.py`
 
 ---
@@ -79,9 +79,9 @@ Notify the owner and trusted users immediately when deterministic price levels, 
 
 | Task ID | Title | Priority | Dependencies | Acceptance Criteria | Status |
 | --- | --- | --- | --- | --- | --- |
-| `P05-T01` | Alembic migration `0006` (`alert_rules`, `alert_events`, `alert_deliveries`) | P0 | Phase 3, Phase 4 | Upgrade/downgrade passes; unique `dedupe_key` and cooldown checks enforced | `NOT IMPLEMENTED` |
-| `P05-T02` | Pure deterministic rule evaluator in `quant-core` (price, technical, VIX, news, freshness gate) | P0 | `P05-T01` | Unit + Hypothesis tests prove stale-data suppression and exact threshold math | `NOT IMPLEMENTED` |
-| `P05-T03` | `workers/alert-engine` event loop, Redis cooldowns & idempotent event writer | P0 | `P05-T02` | Repeated threshold crossings within cooldown emit exactly 1 event | `NOT IMPLEMENTED` |
-| `P05-T04` | Telegram Bot API & Browser Notification delivery channels with retry outbox | P0 | `P05-T03` | Mocked delivery + 429 retry tests pass; encrypted token never logged | `NOT IMPLEMENTED` |
-| `P05-T05` | Alerts CRUD, event history & acknowledge REST APIs + Zod contracts | P0 | `P05-T03` | Per-user isolation and `viewer` read-only RBAC verified | `NOT IMPLEMENTED` |
-| `P05-T06` | Frontend Smart Alerts Manager & Browser Notification opt-in (`/alerts`) | P1 | `P05-T04`, `P05-T05` | Rule creation, live history, acknowledge, and browser notifications verified | `NOT IMPLEMENTED` |
+| `P05-T01` | Alembic migration `0006` (`alert_rules`, `alert_events`, `alert_deliveries`) | P0 | Phase 3, Phase 4 | Upgrade/downgrade passes; unique `dedupe_key` and cooldown checks enforced | `IMPLEMENTED` |
+| `P05-T02` | Pure deterministic rule evaluator in `quant-core` (price, technical, VIX, news, freshness gate) | P0 | `P05-T01` | Unit + Hypothesis tests prove stale-data suppression and exact threshold math | `IMPLEMENTED` |
+| `P05-T03` | `workers/alert-engine` event loop, Redis cooldowns & idempotent event writer | P0 | `P05-T02` | Repeated threshold crossings within cooldown emit exactly 1 event | `IMPLEMENTED` |
+| `P05-T04` | Telegram Bot API & Browser Notification delivery channels with retry outbox | P0 | `P05-T03` | Mocked delivery + 429 retry tests pass; encrypted token never logged | `IMPLEMENTED` |
+| `P05-T05` | Alerts CRUD, event history & acknowledge REST APIs + Zod contracts | P0 | `P05-T03` | Per-user isolation and `viewer` read-only RBAC verified | `IMPLEMENTED` |
+| `P05-T06` | Frontend Smart Alerts Manager & Browser Notification opt-in (`/alerts`) | P1 | `P05-T04`, `P05-T05` | Rule creation, live history, acknowledge, and browser notifications verified | `IMPLEMENTED` |
