@@ -1,6 +1,6 @@
 # PHASE 07 — Options Intelligence
 
-**Phase Status:** `NOT IMPLEMENTED`  
+**Phase Status:** `IMPLEMENTED`  
 **Target Migration(s):** `0008_options_intelligence.py`  
 **Verified External Reference:** DhanHQ API v2 Option Chain API (`dhanhq.co`) — 1 req / 3 sec per underlying/expiry combo.
 
@@ -81,9 +81,9 @@ Deliver institutional-grade, deterministic intraday options intelligence for `NI
 
 | Task ID | Title | Priority | Dependencies | Acceptance Criteria | Status |
 | --- | --- | --- | --- | --- | --- |
-| `P07-T01` | Pure Black-Scholes IV solver & Greeks in `quant-core` (NumPy/SciPy) | P0 | Phase 2 | Hypothesis tests verify put-call parity, Greek bounds, and `T→0` null safety | `NOT IMPLEMENTED` |
-| `P07-T02` | Pure OI analytics (PCR, OI walls, Max Pain, ATM straddle), spread & buy-contract selector | P0 | `P07-T01` | Missing bid/ask/OI stay `None`; illiquid strikes excluded deterministically | `NOT IMPLEMENTED` |
-| `P07-T03` | Alembic migration `0008` (`option_chain_snapshots`, `option_contract_quotes`) | P0 | Phase 2 | Upgrade/downgrade passes; `NUMERIC(18,4)` prices and `NUMERIC(9,6)` Greeks enforced | `NOT IMPLEMENTED` |
-| `P07-T04` | DhanHQ v2 Option Chain client & rate-limited poller (1 req / 3 sec) + Parquet raw archive | P0 | `P07-T03` | Respects 1 req / 3 sec cap; handles `RL001`; archives raw JSON verbatim | `NOT IMPLEMENTED` |
-| `P07-T05` | Options Intelligence REST APIs (`/expiries`, `/chain`, `/candidates`) + Zod contracts | P0 | `P07-T02`, `P07-T04` | Authenticated endpoints return `X-Data-Quality` and strict `CE`/`PE` schemas | `NOT IMPLEMENTED` |
-| `P07-T06` | Frontend Options Chain, OI/IV Analytics & Contract Selector UI (`/analytics`) | P1 | `P07-T05` | Clean chain matrix, 0DTE badge, null-safe rendering, Vitest + build pass | `NOT IMPLEMENTED` |
+| `P07-T01` | Pure Black-Scholes IV solver & Greeks in `quant-core` (NumPy/SciPy) | P0 | Phase 2 | Hypothesis tests verify put-call parity, Greek bounds, and `T→0` null safety | `IMPLEMENTED` |
+| `P07-T02` | Pure OI analytics (PCR, OI walls, Max Pain, ATM straddle), spread & buy-contract selector | P0 | `P07-T01` | Missing bid/ask/OI stay `None`; illiquid strikes excluded deterministically | `IMPLEMENTED` |
+| `P07-T03` | Alembic migration `0008` (`option_chain_snapshots`, `option_contract_quotes`) | P0 | Phase 2 | Upgrade/downgrade passes; `NUMERIC(18,4)` prices and `NUMERIC(9,6)` Greeks enforced | `IMPLEMENTED` |
+| `P07-T04` | DhanHQ v2 Option Chain client & rate-limited poller (1 req / 3 sec) + Parquet raw archive | P0 | `P07-T03` | Respects 1 req / 3 sec cap; handles `RL001`; archives raw JSON verbatim | `IMPLEMENTED` |
+| `P07-T05` | Options Intelligence REST APIs (`/expiries`, `/chain`, `/candidates`) + Zod contracts | P0 | `P07-T02`, `P07-T04` | Authenticated endpoints return `X-Data-Quality` and strict `CE`/`PE` schemas | `IMPLEMENTED` |
+| `P07-T06` | Frontend Options Chain, OI/IV Analytics & Contract Selector UI (`/analytics`) | P1 | `P07-T05` | Clean chain matrix, 0DTE badge, null-safe rendering, Vitest + build pass | `IMPLEMENTED` |

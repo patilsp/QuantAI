@@ -9,6 +9,7 @@ import {
   MarketOverviewResponseSchema,
   MeResponseSchema,
   NewsItemListResponseSchema,
+  OptionChainResponseSchema,
   SystemInfoResponseSchema,
 } from "@quant-ai/api-contracts";
 import LoginPage from "@/app/login/page";
@@ -214,5 +215,31 @@ describe("Quant AI Phase 1 Frontend", () => {
       created_at: "2026-12-02T05:00:00Z",
     });
     expect(agentAssessment.verdict).toBe("insufficient_data");
+
+    const optionChain = OptionChainResponseSchema.parse({
+      underlying: "NIFTY",
+      expiry_date: "2026-12-10",
+      spot_price: "24505.0000",
+      snapshot_exchange_ts: "2026-12-02T05:30:00Z",
+      received_ts: "2026-12-02T05:30:01Z",
+      atm_strike: "24500.0000",
+      atm_straddle_price: "243.0000",
+      implied_move_pct: "0.9916",
+      pcr_oi: "1.0968",
+      pcr_volume: "0.9375",
+      max_pain_strike: "24500.0000",
+      call_oi_wall: "24500.0000",
+      put_oi_wall: "24500.0000",
+      data_quality: "valid",
+      expiry_risk: {
+        is_expiry_day: false,
+        days_to_expiry: 8,
+        is_past_square_off_cutoff: false,
+        gamma_risk_elevated: false,
+        note: "8 day(s) to expiry.",
+      },
+      quotes: [],
+    });
+    expect(optionChain.atm_strike).toBe("24500.0000");
   });
 });

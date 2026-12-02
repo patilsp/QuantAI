@@ -28,7 +28,7 @@ const NAV_ITEMS = [
   { href: "/news", label: "News Intelligence", icon: Newspaper, phase: "Live" },
   { href: "/alerts", label: "Smart Alerts", icon: Bell, phase: "Live" },
   { href: "/agents", label: "AI Research Desk", icon: Bot, phase: "Live" },
-  { href: "/analytics", label: "Options Analytics", icon: BarChart3, phase: "Phase 7" },
+  { href: "/analytics", label: "Options Analytics", icon: BarChart3, phase: "Live" },
   { href: "/settings", label: "Profile & Capital", icon: Settings, phase: "Live" },
   { href: "/system/feed", label: "Feed Health", icon: Activity, phase: "Phase 2" },
   { href: "/system", label: "System Health", icon: SlidersHorizontal, phase: "Live" },

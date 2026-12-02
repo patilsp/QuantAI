@@ -41,6 +41,7 @@ from quant_api.db.models import (
     InstrumentMaster,
     MarketAssessment,
     NewsItem,
+    OptionChainSnapshot,
 )
 from quant_api.errors import AppError
 
@@ -146,14 +147,38 @@ def build_read_only_tool_registry(db: AsyncSession) -> ToolRegistry:
 
     async def read_options_summary(args: dict[str, Any]) -> dict[str, Any]:
         instrument = str(args.get("instrument", "NIFTY")).upper()
-        # Phase 7 populates live option chain analytics; absent until then.
+        latest_oc = (
+            await db.execute(
+                select(OptionChainSnapshot)
+                .where(OptionChainSnapshot.underlying == instrument)
+                .order_by(desc(OptionChainSnapshot.snapshot_exchange_ts))
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if latest_oc is None:
+            return {
+                "instrument": instrument,
+                "available": False,
+                "data_quality": "unavailable",
+                "pcr_oi": None,
+                "atm_iv": None,
+                "max_pain": None,
+            }
         return {
             "instrument": instrument,
-            "available": False,
-            "data_quality": "unavailable",
-            "pcr_oi": None,
-            "atm_iv": None,
-            "max_pain": None,
+            "available": True,
+            "data_quality": _normalize_quality(latest_oc.data_quality),
+            "expiry_date": latest_oc.expiry_date.isoformat(),
+            "pcr_oi": float(latest_oc.pcr_oi) if latest_oc.pcr_oi is not None else None,
+            "atm_strike": str(latest_oc.atm_strike) if latest_oc.atm_strike is not None else None,
+            "atm_straddle_price": (
+                str(latest_oc.atm_straddle_price)
+                if latest_oc.atm_straddle_price is not None
+                else None
+            ),
+            "max_pain": (
+                str(latest_oc.max_pain_strike) if latest_oc.max_pain_strike is not None else None
+            ),
         }
 
     async def read_system_health(_args: dict[str, Any]) -> dict[str, Any]:

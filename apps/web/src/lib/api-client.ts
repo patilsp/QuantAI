@@ -9,8 +9,10 @@ import {
   AlertRuleSummarySchema,
   ApprovalListResponseSchema,
   AssessmentListResponseSchema,
+  BuyCandidatesResponseSchema,
   DhanTokenStatusResponseSchema,
   ErrorEnvelopeSchema,
+  ExpiryListResponseSchema,
   FeedStatusResponseSchema,
   InstrumentIntelligenceResponseSchema,
   InstrumentListResponseSchema,
@@ -21,6 +23,7 @@ import {
   MeResponseSchema,
   NewsItemListResponseSchema,
   NewsSourceListResponseSchema,
+  OptionChainResponseSchema,
   ProfileSummarySchema,
   ReadinessResponseSchema,
   SystemInfoResponseSchema,
@@ -40,8 +43,10 @@ import {
   type ApprovalDecisionRequest,
   type ApprovalListResponse,
   type AssessmentListResponse,
+  type BuyCandidatesResponse,
   type DhanTokenStatusResponse,
   type DhanTokenStoreRequest,
+  type ExpiryListResponse,
   type FeedStatusResponse,
   type InstrumentIntelligenceResponse,
   type InstrumentListResponse,
@@ -53,6 +58,7 @@ import {
   type MeResponse,
   type NewsItemListResponse,
   type NewsSourceListResponse,
+  type OptionChainResponse,
   type ProfileSummary,
   type RunBriefingRequest,
   type ProfileUpdateRequest,
@@ -272,4 +278,28 @@ export const quantApiClient = {
       method: "POST",
       body: payload,
     }),
+
+  getOptionExpiries: (underlying: "NIFTY" | "BANKNIFTY"): Promise<ExpiryListResponse> =>
+    fetchJson(`/api/v1/options/${underlying}/expiries`, ExpiryListResponseSchema),
+
+  getOptionChain: (
+    underlying: "NIFTY" | "BANKNIFTY",
+    expiry?: string,
+  ): Promise<OptionChainResponse> => {
+    const suffix = expiry ? `?expiry=${encodeURIComponent(expiry)}` : "";
+    return fetchJson(`/api/v1/options/${underlying}/chain${suffix}`, OptionChainResponseSchema);
+  },
+
+  getOptionBuyCandidates: (
+    underlying: "NIFTY" | "BANKNIFTY",
+    optionType: "CE" | "PE",
+    expiry?: string,
+  ): Promise<BuyCandidatesResponse> => {
+    const params = new URLSearchParams({ option_type: optionType });
+    if (expiry) params.set("expiry", expiry);
+    return fetchJson(
+      `/api/v1/options/${underlying}/candidates?${params.toString()}`,
+      BuyCandidatesResponseSchema,
+    );
+  },
 };

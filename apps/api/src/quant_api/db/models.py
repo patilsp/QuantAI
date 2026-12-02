@@ -598,3 +598,71 @@ class AgentApprovalRequest(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
+
+
+class OptionChainSnapshot(Base):
+    __tablename__ = "option_chain_snapshots"
+    __table_args__ = (
+        CheckConstraint("underlying IN ('NIFTY', 'BANKNIFTY')", name="underlying_valid"),
+        CheckConstraint("schema_version > 0", name="schema_version_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"),
+        Identity(always=True),
+        primary_key=True,
+    )
+    underlying: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    expiry_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    spot_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    snapshot_exchange_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    received_ts: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    atm_strike: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    atm_straddle_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    pcr_oi: Mapped[Decimal | None] = mapped_column(Numeric(10, 4), nullable=True)
+    pcr_volume: Mapped[Decimal | None] = mapped_column(Numeric(10, 4), nullable=True)
+    max_pain_strike: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    data_quality: Mapped[str] = mapped_column(String(16), nullable=False)
+    source: Mapped[str] = mapped_column(String(32), nullable=False, default="dhanhq_v2")
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+
+class OptionContractQuote(Base):
+    __tablename__ = "option_contract_quotes"
+    __table_args__ = (
+        CheckConstraint("option_type IN ('CE', 'PE')", name="option_type_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"),
+        Identity(always=True),
+        primary_key=True,
+    )
+    snapshot_id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"),
+        ForeignKey("option_chain_snapshots.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    instrument_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("instrument_master.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    strike_price: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    option_type: Mapped[str] = mapped_column(String(4), nullable=False)
+    ltp: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    bid: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    ask: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    spread_pct: Mapped[Decimal | None] = mapped_column(Numeric(10, 4), nullable=True)
+    volume: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    oi: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    oi_change: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    iv: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    delta: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    gamma: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    theta: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    vega: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    is_liquid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
