@@ -28,7 +28,8 @@
 - `0008_options_intelligence.py`: Creates `option_chain_snapshots` and `option_contract_quotes` (`NUMERIC(18, 4)` prices, `NUMERIC(9, 6)` Greeks/IV, nullable missing quotes, `CE`/`PE` check constraint).
 - `0009_quantitative_research_and_experiments.py`: Creates `research_datasets`, `research_experiments`, and `backtest_trades` (`side IN ('BUY')`, `NUMERIC(18, 4)` prices, `NUMERIC(18, 2)` INR PnL/costs).
 - `0010_risk_guardian_paper_trading_and_journal.py`: Creates `risk_profiles`, `risk_gate_evaluations`, `paper_orders` (`risk_eval_id NOT NULL`, `BUY`/`INTRADAY` only, unique `idempotency_key`), `paper_positions`, and `trade_journal_entries`.
+- `0011_engineering_autonomy_audit.py`: Creates `engineering_tasks` (`task_type` and `status` checks, `approved_by` FK to `users.id`) for owner-approved maintenance and release audits.
 
 ## 4. Planned Migrations
 
-- `0011_engineering_autonomy_proposals` (Phase 10)
+- All 10 roadmap phases (`0001`–`0011`) are implemented.

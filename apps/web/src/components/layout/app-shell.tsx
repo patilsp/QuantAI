@@ -38,6 +38,7 @@ const NAV_ITEMS = [
   { href: "/settings", label: "Profile & Capital", icon: Settings, phase: "Live" },
   { href: "/system/feed", label: "Feed Health", icon: Activity, phase: "Phase 2" },
   { href: "/system", label: "System Health", icon: SlidersHorizontal, phase: "Live" },
+  { href: "/system/engineering", label: "Engineering", icon: ShieldCheck, phase: "Live" },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {

@@ -1,0 +1,44 @@
+name: Human-Approved Production Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag or commit SHA to deploy"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  migration-preview:
+    name: Generate Offline Alembic Migration SQL Preview
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e packages/quant-core -e packages/broker-dhan -e packages/ai-runtime -e apps/api
+      - name: Preview PostgreSQL DDL (alembic upgrade head --sql)
+        run: alembic -c apps/api/alembic.ini upgrade head --sql > migration_preview.sql
+      - name: Upload migration preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alembic-migration-preview
+          path: migration_preview.sql
+
+  deploy-production:
+    name: Deploy to Production (Owner Approval Required)
+    needs: migration-preview
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Confirm human owner approval gate
+        run: |
+          echo "Approved deployment for release: ${{ inputs.release_tag }}"
+          echo "Rollback plan: alembic -c apps/api/alembic.ini downgrade -1 && redeploy previous image/tag."

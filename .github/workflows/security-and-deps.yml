@@ -1,0 +1,45 @@
+name: Security & Dependency Audit
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-audit:
+    name: Python Vulnerability Audit (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pip-audit and project packages
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          pip install -e packages/quant-core -e packages/broker-dhan -e packages/ai-runtime -e apps/api
+      - name: Run pip-audit
+        run: pip-audit --desc --format json -o pip-audit-report.json || true
+      - name: Upload pip-audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pip-audit-report
+          path: pip-audit-report.json
+
+  node-audit:
+    name: Node Dependency Audit (pnpm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.10.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.14.0"
+          cache: "pnpm"
+      - name: Run pnpm audit
+        run: pnpm audit --audit-level=high || true

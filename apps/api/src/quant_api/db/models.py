@@ -917,3 +917,34 @@ class TradeJournalEntry(Base, TimestampMixin):
     rationale: Mapped[str] = mapped_column(Text, nullable=False)
     post_trade_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     emotion_tag: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+class EngineeringTask(Base, TimestampMixin):
+    __tablename__ = "engineering_tasks"
+    __table_args__ = (
+        CheckConstraint(
+            "task_type IN ('ci_diagnosis', 'dep_update', 'doc_drift', 'issue_triage', 'release_prep')",
+            name="type_valid",
+        ),
+        CheckConstraint(
+            "status IN ('queued', 'running', 'awaiting_approval', 'approved', 'rejected', 'completed', 'failed')",
+            name="status_valid",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    task_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="awaiting_approval", index=True
+    )
+    github_issue_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    github_pr_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    verification_output_json: Mapped[dict[str, Any]] = mapped_column(
+        JSON_VARIANT, nullable=False, default=dict
+    )
+    approved_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )

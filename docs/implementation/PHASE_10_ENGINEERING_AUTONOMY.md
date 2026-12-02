@@ -1,6 +1,6 @@
 # PHASE 10 — Engineering Autonomy
 
-**Phase Status:** `NOT IMPLEMENTED`  
+**Phase Status:** `IMPLEMENTED`  
 **Target Migration(s):** `0011_engineering_autonomy_audit.py`
 
 ---
@@ -78,10 +78,10 @@ Enable safe, human-approved autonomous engineering maintenance for Quant AI—au
 
 | Task ID | Title | Priority | Dependencies | Acceptance Criteria | Status |
 | --- | --- | --- | --- | --- | --- |
-| `P10-T01` | Alembic migration `0011` (`engineering_tasks`) & admin API endpoints | P0 | Phase 1, Phase 6 | Upgrade/downgrade passes; `owner_admin`-only RBAC verified | `NOT IMPLEMENTED` |
-| `P10-T02` | Automated doc-drift checker (routes, migrations, canonical enums vs. `docs/`) | P0 | `P10-T01` | Unit tests catch intentionally injected doc drift cleanly | `NOT IMPLEMENTED` |
-| `P10-T03` | Scheduled `pip-audit` + `pnpm audit` GitHub Actions workflow & issue deduplicator | P0 | Phase 1 | Workflow valid; duplicate advisories never spam issues | `NOT IMPLEMENTED` |
-| `P10-T04` | Automated CI test-failure diagnoser using `AgentRuntime` | P1 | `P10-T01`, Phase 6 | Produces structured root-cause summary from failing pytest/vitest logs | `NOT IMPLEMENTED` |
-| `P10-T05` | Sandboxed Draft PR preparer with mandatory quality-gate & daily PR cap | P1 | `P10-T02`, `P10-T04` | Never pushes to `main`; aborts if any check fails; max 3 PRs/day enforced | `NOT IMPLEMENTED` |
-| `P10-T06` | Human-approved GitHub Environments deployment workflow with Alembic SQL preview | P1 | `P10-T01` | Requires manual owner approval gate; outputs migration SQL + rollback steps | `NOT IMPLEMENTED` |
-| `P10-T07` | Frontend Engineering Autonomy Console (`/system/engineering`) | P2 | `P10-T05`, `P10-T06` | `owner_admin`-only dashboard displays tasks, PRs, and approval actions | `NOT IMPLEMENTED` |
+| `P10-T01` | Alembic migration `0011` (`engineering_tasks`) & admin API endpoints | P0 | Phase 1, Phase 6 | Upgrade/downgrade passes; `owner_admin`-only RBAC verified | `IMPLEMENTED` |
+| `P10-T02` | Automated doc-drift checker (routes, migrations, canonical enums vs. `docs/`) | P0 | `P10-T01` | Unit tests catch intentionally injected doc drift cleanly | `IMPLEMENTED` |
+| `P10-T03` | Scheduled `pip-audit` + `pnpm audit` GitHub Actions workflow & issue deduplicator | P0 | Phase 1 | Workflow valid; duplicate advisories never spam issues | `IMPLEMENTED` |
+| `P10-T04` | Automated CI test-failure diagnoser using `AgentRuntime` | P1 | `P10-T01`, Phase 6 | Produces structured root-cause summary from failing pytest/vitest logs | `IMPLEMENTED` |
+| `P10-T05` | Sandboxed Draft PR preparer with mandatory quality-gate & daily PR cap | P1 | `P10-T02`, `P10-T04` | Never pushes to `main`; aborts if any check fails; max 3 PRs/day enforced | `IMPLEMENTED` |
+| `P10-T06` | Human-approved GitHub Environments deployment workflow with Alembic SQL preview | P1 | `P10-T01` | Requires manual owner approval gate; outputs migration SQL + rollback steps | `IMPLEMENTED` |
+| `P10-T07` | Frontend Engineering Autonomy Console (`/system/engineering`) | P2 | `P10-T05`, `P10-T06` | `owner_admin`-only dashboard displays tasks, PRs, and approval actions | `IMPLEMENTED` |

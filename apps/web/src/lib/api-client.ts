@@ -12,6 +12,8 @@ import {
   BuyCandidatesResponseSchema,
   DatasetListResponseSchema,
   DhanTokenStatusResponseSchema,
+  EngineeringTaskListResponseSchema,
+  EngineeringTaskViewSchema,
   ErrorEnvelopeSchema,
   ExperimentDetailResponseSchema,
   ExperimentListResponseSchema,
@@ -59,6 +61,8 @@ import {
   type DatasetListResponse,
   type DhanTokenStatusResponse,
   type DhanTokenStoreRequest,
+  type EngineeringTaskListResponse,
+  type EngineeringTaskView,
   type ExperimentDetailResponse,
   type ExperimentListResponse,
   type ExpiryListResponse,
@@ -386,5 +390,18 @@ export const quantApiClient = {
     fetchJson("/api/v1/journal", JournalEntryViewSchema, {
       method: "POST",
       body: payload,
+    }),
+
+  listEngineeringTasks: (): Promise<EngineeringTaskListResponse> =>
+    fetchJson("/api/v1/admin/engineering/tasks", EngineeringTaskListResponseSchema),
+
+  decideEngineeringTask: (
+    taskId: string,
+    decision: "approved" | "rejected",
+    note?: string,
+  ): Promise<EngineeringTaskView> =>
+    fetchJson(`/api/v1/admin/engineering/tasks/${taskId}/decision`, EngineeringTaskViewSchema, {
+      method: "POST",
+      body: { decision, note },
     }),
 };

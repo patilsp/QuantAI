@@ -6,6 +6,7 @@ from quant_api.routers import (
     agents,
     alerts,
     auth,
+    engineering,
     health,
     intelligence,
     journal,
@@ -32,3 +33,4 @@ api_v1_router.include_router(options.router)
 api_v1_router.include_router(research.router)
 api_v1_router.include_router(paper_trading.router)
 api_v1_router.include_router(journal.router)
+api_v1_router.include_router(engineering.router)

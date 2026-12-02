@@ -1,6 +1,7 @@
 export * from "./agents";
 export * from "./alerts";
 export * from "./auth";
+export * from "./engineering";
 export * from "./enums";
 export * from "./errors";
 export * from "./health";
