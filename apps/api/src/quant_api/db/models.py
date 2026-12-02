@@ -494,3 +494,107 @@ class AlertDelivery(Base):
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class AgentRun(Base):
+    __tablename__ = "agent_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('queued', 'running', 'succeeded', 'failed', 'timed_out', 'cancelled')",
+            name="status_valid",
+        ),
+        CheckConstraint(
+            "trigger_type IN ('manual', 'scheduled', 'event')",
+            name="trigger_type_valid",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    agent_name: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    trigger_type: Mapped[str] = mapped_column(String(24), nullable=False, default="manual")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="queued", index=True)
+    model_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    prompt_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    input_snapshot_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    token_input: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    token_output: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MarketAssessment(Base):
+    __tablename__ = "market_assessments"
+    __table_args__ = (
+        CheckConstraint(
+            "verdict IN ('bullish', 'bearish', 'neutral', 'no_signal', 'insufficient_data')",
+            name="verdict_valid",
+        ),
+        CheckConstraint(
+            "confidence_band IN ('low', 'medium', 'high', 'none')",
+            name="confidence_valid",
+        ),
+        CheckConstraint(
+            "data_quality IN ('fresh', 'delayed', 'stale', 'unavailable')",
+            name="data_quality_valid",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    agent_run_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("agent_runs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    instrument: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    verdict: Mapped[str] = mapped_column(String(24), nullable=False)
+    confidence_band: Mapped[str] = mapped_column(String(16), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False)
+    data_quality: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+
+
+class AgentApprovalRequest(Base):
+    __tablename__ = "agent_approval_requests"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending_review', 'approved_by_human', 'rejected_by_human', 'expired')",
+            name="status_valid",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    agent_run_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("agent_runs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    proposal_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="pending_review", index=True
+    )
+    reviewed_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )

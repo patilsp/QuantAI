@@ -2,7 +2,17 @@
 
 from fastapi import APIRouter
 
-from quant_api.routers import alerts, auth, health, intelligence, market_data, news, profile, users
+from quant_api.routers import (
+    agents,
+    alerts,
+    auth,
+    health,
+    intelligence,
+    market_data,
+    news,
+    profile,
+    users,
+)
 
 api_v1_router = APIRouter(prefix="/api/v1")
 api_v1_router.include_router(health.router)
@@ -13,3 +23,4 @@ api_v1_router.include_router(market_data.router)
 api_v1_router.include_router(intelligence.router)
 api_v1_router.include_router(news.router)
 api_v1_router.include_router(alerts.router)
+api_v1_router.include_router(agents.router)

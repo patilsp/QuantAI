@@ -5,6 +5,7 @@ import {
   AlertRuleSummarySchema,
   ErrorEnvelopeSchema,
   FeedStatusResponseSchema,
+  MarketAssessmentViewSchema,
   MarketOverviewResponseSchema,
   MeResponseSchema,
   NewsItemListResponseSchema,
@@ -200,5 +201,18 @@ describe("Quant AI Phase 1 Frontend", () => {
       created_at: "2026-12-02T05:00:00Z",
     });
     expect(alertRule.cooldown_seconds).toBe(300);
+
+    const agentAssessment = MarketAssessmentViewSchema.parse({
+      id: "01938184-1234-7000-8000-000000000030",
+      agent_run_id: "01938184-1234-7000-8000-000000000031",
+      instrument: "NIFTY",
+      verdict: "insufficient_data",
+      confidence_band: "none",
+      summary: "Awaiting live Phase 7 option chain snapshots.",
+      evidence_json: { available: false },
+      data_quality: "unavailable",
+      created_at: "2026-12-02T05:00:00Z",
+    });
+    expect(agentAssessment.verdict).toBe("insufficient_data");
   });
 });

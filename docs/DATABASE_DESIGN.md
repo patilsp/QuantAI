@@ -24,11 +24,10 @@
 - `0004_market_intelligence.py`: Creates `intraday_levels` (`NUMERIC(18, 4)` PDH/PDL/PDC, OR 15m/30m, session VWAP) and `indicator_snapshots`.
 - `0005_news_intelligence.py`: Creates `news_sources` and `news_items` (unique `dedupe_key`, trust-tier & impact checks).
 - `0006_smart_alerts.py`: Creates `alert_rules`, `alert_events` (unique `dedupe_key`), and `alert_deliveries`.
+- `0007_ai_agent_workforce_and_approvals.py`: Creates `agent_runs`, `market_assessments` (`AssessmentVerdict` check constraint with zero buy/sell commands), and `agent_approval_requests` (`pending_review` human-approval queue).
 
 ## 4. Planned Migrations
 
-- `0007_ai_agent_workforce_and_approvals` (Phase 6)
-- `0004_news_and_smart_alerts` (Phase 3)
-- `0005_options_analytics_snapshots` (Phase 4)
-- `0006_ai_agent_runs_and_trade_ideas` (Phase 5)
-- `0007_paper_trading_and_journal` (Phase 6)
+- `0008_options_intelligence` (Phase 7)
+- `0009_strategy_research_and_backtesting` (Phase 8)
+- `0010_risk_guardian_and_trade_journal` (Phase 9)

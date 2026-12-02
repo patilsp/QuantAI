@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     otel_service_name: str = "quant-api"
     otel_exporter_otlp_endpoint: str | None = None
 
+    quant_agent_daily_token_budget: int = 250_000
+    quant_agent_run_timeout_seconds: int = 60
+    quant_agent_default_model: str = "deterministic-advisory-v1"
+
     @property
     def session_cookie_secure(self) -> bool:
         if self.quant_session_cookie_secure is not None:

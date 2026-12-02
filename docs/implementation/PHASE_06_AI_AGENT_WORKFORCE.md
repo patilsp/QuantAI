@@ -1,6 +1,6 @@
 # PHASE 06 — AI Agent Workforce
 
-**Phase Status:** `NOT IMPLEMENTED`  
+**Phase Status:** `IMPLEMENTED`  
 **Target Migration(s):** `0007_ai_agent_workforce_and_approvals.py`
 
 ---
@@ -86,10 +86,10 @@ Deploy a controlled, auditable, strictly advisory AI Agent Workforce that synthe
 
 | Task ID | Title | Priority | Dependencies | Acceptance Criteria | Status |
 | --- | --- | --- | --- | --- | --- |
-| `P06-T01` | Alembic migration `0007` (`agent_runs`, `market_assessments`, `agent_approval_requests`) | P0 | Phase 3, Phase 4, Phase 5 | Upgrade/downgrade passes; `AssessmentVerdict` check constraint enforced | `NOT IMPLEMENTED` |
-| `P06-T02` | `AgentRuntime` protocol, LangGraph adapter, `secret_firewall.py` & `tool_registry.py` | P0 | `P06-T01` | Security tests prove zero credential leakage and strict per-agent tool allowlists | `NOT IMPLEMENTED` |
-| `P06-T03` | Implement News, Technical & Options Analyst advisory agents | P0 | `P06-T02` | Mock-LLM tests pass; stale/missing inputs yield `insufficient_data` | `NOT IMPLEMENTED` |
-| `P06-T04` | Implement Chief Market Analyst, Strategy Research & Engineering Maintenance agents | P0 | `P06-T03` | Structured outputs validated; daily token budget & timeout caps enforced | `NOT IMPLEMENTED` |
-| `P06-T05` | `workers/ai-agents` execution worker + OpenTelemetry span & token observability | P0 | `P06-T04` | Queued runs record latency, token counts, prompt version, and input hash | `NOT IMPLEMENTED` |
-| `P06-T06` | Agent briefing, observability & human approval REST APIs + Zod contracts | P0 | `P06-T05` | RBAC enforced; `viewer` cannot trigger runs or approve proposals | `NOT IMPLEMENTED` |
-| `P06-T07` | Frontend AI Research Desk & Approval Queue (`/agents`) | P1 | `P06-T06` | Briefing viewer, approval workflow, and observability metrics verified | `NOT IMPLEMENTED` |
+| `P06-T01` | Alembic migration `0007` (`agent_runs`, `market_assessments`, `agent_approval_requests`) | P0 | Phase 3, Phase 4, Phase 5 | Upgrade/downgrade passes; `AssessmentVerdict` check constraint enforced | `IMPLEMENTED` |
+| `P06-T02` | `AgentRuntime` protocol, LangGraph adapter, `secret_firewall.py` & `tool_registry.py` | P0 | `P06-T01` | Security tests prove zero credential leakage and strict per-agent tool allowlists | `IMPLEMENTED` |
+| `P06-T03` | Implement News, Technical & Options Analyst advisory agents | P0 | `P06-T02` | Mock-LLM tests pass; stale/missing inputs yield `insufficient_data` | `IMPLEMENTED` |
+| `P06-T04` | Implement Chief Market Analyst, Strategy Research & Engineering Maintenance agents | P0 | `P06-T03` | Structured outputs validated; daily token budget & timeout caps enforced | `IMPLEMENTED` |
+| `P06-T05` | `workers/ai-agents` execution worker + OpenTelemetry span & token observability | P0 | `P06-T04` | Queued runs record latency, token counts, prompt version, and input hash | `IMPLEMENTED` |
+| `P06-T06` | Agent briefing, observability & human approval REST APIs + Zod contracts | P0 | `P06-T05` | RBAC enforced; `viewer` cannot trigger runs or approve proposals | `IMPLEMENTED` |
+| `P06-T07` | Frontend AI Research Desk & Approval Queue (`/agents`) | P1 | `P06-T06` | Briefing viewer, approval workflow, and observability metrics verified | `IMPLEMENTED` |

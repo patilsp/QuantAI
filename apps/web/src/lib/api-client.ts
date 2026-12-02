@@ -1,9 +1,14 @@
 import {
   AdminUserListResponseSchema,
+  AgentApprovalViewSchema,
+  AgentRunDetailViewSchema,
+  AgentRunListResponseSchema,
   AlertEventListResponseSchema,
   AlertEventSummarySchema,
   AlertRuleListResponseSchema,
   AlertRuleSummarySchema,
+  ApprovalListResponseSchema,
+  AssessmentListResponseSchema,
   DhanTokenStatusResponseSchema,
   ErrorEnvelopeSchema,
   FeedStatusResponseSchema,
@@ -24,11 +29,17 @@ import {
   type AdminCreateUserRequest,
   type AdminUpdateUserRequest,
   type AdminUserListResponse,
+  type AgentApprovalView,
+  type AgentRunDetailView,
+  type AgentRunListResponse,
   type AlertEventListResponse,
   type AlertEventSummary,
   type AlertRuleCreateRequest,
   type AlertRuleListResponse,
   type AlertRuleSummary,
+  type ApprovalDecisionRequest,
+  type ApprovalListResponse,
+  type AssessmentListResponse,
   type DhanTokenStatusResponse,
   type DhanTokenStoreRequest,
   type FeedStatusResponse,
@@ -43,6 +54,7 @@ import {
   type NewsItemListResponse,
   type NewsSourceListResponse,
   type ProfileSummary,
+  type RunBriefingRequest,
   type ProfileUpdateRequest,
   type ReadinessResponse,
   type SystemInfoResponse,
@@ -229,5 +241,35 @@ export const quantApiClient = {
   acknowledgeAlertEvent: (eventId: string): Promise<AlertEventSummary> =>
     fetchJson(`/api/v1/alerts/events/${eventId}/acknowledge`, AlertEventSummarySchema, {
       method: "POST",
+    }),
+
+  runAgentBriefing: (
+    payload: Partial<RunBriefingRequest>,
+  ): Promise<AgentRunDetailView> =>
+    fetchJson("/api/v1/agents/briefings/run", AgentRunDetailViewSchema, {
+      method: "POST",
+      body: payload,
+    }),
+
+  listAgentRuns: (): Promise<AgentRunListResponse> =>
+    fetchJson("/api/v1/agents/runs", AgentRunListResponseSchema),
+
+  listAgentAssessments: (instrument?: string): Promise<AssessmentListResponse> => {
+    const suffix = instrument ? `?instrument=${encodeURIComponent(instrument)}` : "";
+    return fetchJson(`/api/v1/agents/assessments${suffix}`, AssessmentListResponseSchema);
+  },
+
+  listAgentApprovals: (status?: string): Promise<ApprovalListResponse> => {
+    const suffix = status ? `?status=${encodeURIComponent(status)}` : "";
+    return fetchJson(`/api/v1/agents/approvals${suffix}`, ApprovalListResponseSchema);
+  },
+
+  decideAgentApproval: (
+    approvalId: string,
+    payload: ApprovalDecisionRequest,
+  ): Promise<AgentApprovalView> =>
+    fetchJson(`/api/v1/agents/approvals/${approvalId}/decision`, AgentApprovalViewSchema, {
+      method: "POST",
+      body: payload,
     }),
 };

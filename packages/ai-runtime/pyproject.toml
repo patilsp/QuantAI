@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=75.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quant-ai-runtime"
+version = "0.1.0"
+description = "Controlled, strictly advisory AI Agent Workforce runtime for Quant AI"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic==2.10.6",
+    "opentelemetry-api==1.30.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

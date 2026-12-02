@@ -76,3 +76,23 @@ def test_broker_dhan_has_zero_order_placement_capabilities() -> None:
             assert token not in source_lower, (
                 f"Forbidden order-placement token '{token}' found in {py_file}"
             )
+
+
+def test_ai_runtime_tool_registry_has_zero_execution_or_broker_write_tools() -> None:
+    """Negative-capability guard: AI agents may never register or receive execution tools."""
+    from quant_ai_runtime.runtime import AssessmentVerdict
+    from quant_ai_runtime.tool_registry import AGENT_TOOL_ALLOWLISTS
+
+    verdict_values = {v.value for v in AssessmentVerdict}
+    assert "buy" not in verdict_values
+    assert "sell" not in verdict_values
+    assert verdict_values == {"bullish", "bearish", "neutral", "no_signal", "insufficient_data"}
+
+    forbidden = ("order", "execute", "broker_write", "place_", "cancel_", "shell", "vault")
+    for agent_name, tools in AGENT_TOOL_ALLOWLISTS.items():
+        for tool_name in tools:
+            lowered = tool_name.lower()
+            for token in forbidden:
+                assert token not in lowered, (
+                    f"Forbidden tool '{tool_name}' allowlisted for agent '{agent_name}'"
+                )
