@@ -666,3 +666,95 @@ class OptionContractQuote(Base):
     theta: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
     vega: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
     is_liquid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class ResearchDataset(Base):
+    __tablename__ = "research_datasets"
+    __table_args__ = (
+        CheckConstraint("instrument IN ('NIFTY', 'BANKNIFTY')", name="instrument_valid"),
+        CheckConstraint("row_count >= 0", name="row_count_nonneg"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    instrument: Mapped[str] = mapped_column(String(16), nullable=False)
+    granularity: Mapped[str] = mapped_column(String(16), nullable=False)
+    storage_uri: Mapped[str] = mapped_column(Text, nullable=False)
+    from_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    to_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    manifest_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    row_count: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class ResearchExperiment(Base):
+    __tablename__ = "research_experiments"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')",
+            name="status_valid",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    strategy_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    strategy_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    git_commit_sha: Mapped[str] = mapped_column(String(40), nullable=False)
+    dataset_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("research_datasets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    params_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False)
+    cost_model_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="queued", index=True)
+    metrics_json: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    walk_forward_json: Mapped[dict[str, Any] | None] = mapped_column(JSON_VARIANT, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class BacktestTrade(Base):
+    __tablename__ = "backtest_trades"
+    __table_args__ = (
+        CheckConstraint("instrument IN ('NIFTY', 'BANKNIFTY')", name="instrument_valid"),
+        CheckConstraint("option_type IN ('CE', 'PE')", name="option_type_valid"),
+        CheckConstraint("side IN ('BUY')", name="side_buy_only"),
+        CheckConstraint("qty > 0", name="qty_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"),
+        Identity(always=True),
+        primary_key=True,
+    )
+    experiment_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("research_experiments.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    instrument: Mapped[str] = mapped_column(String(16), nullable=False)
+    option_type: Mapped[str] = mapped_column(String(4), nullable=False)
+    strike_price: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    expiry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    side: Mapped[str] = mapped_column(String(8), nullable=False, default="BUY")
+    qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    entry_price: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    exit_price: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    gross_pnl: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    costs_inr: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    net_pnl: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    entry_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    exit_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

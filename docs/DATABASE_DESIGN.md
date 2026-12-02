@@ -26,8 +26,8 @@
 - `0006_smart_alerts.py`: Creates `alert_rules`, `alert_events` (unique `dedupe_key`), and `alert_deliveries`.
 - `0007_ai_agent_workforce_and_approvals.py`: Creates `agent_runs`, `market_assessments` (`AssessmentVerdict` check constraint with zero buy/sell commands), and `agent_approval_requests` (`pending_review` human-approval queue).
 - `0008_options_intelligence.py`: Creates `option_chain_snapshots` and `option_contract_quotes` (`NUMERIC(18, 4)` prices, `NUMERIC(9, 6)` Greeks/IV, nullable missing quotes, `CE`/`PE` check constraint).
+- `0009_quantitative_research_and_experiments.py`: Creates `research_datasets`, `research_experiments`, and `backtest_trades` (`side IN ('BUY')`, `NUMERIC(18, 4)` prices, `NUMERIC(18, 2)` INR PnL/costs).
 
 ## 4. Planned Migrations
 
-- `0009_strategy_research_and_backtesting` (Phase 8)
 - `0010_risk_guardian_and_trade_journal` (Phase 9)

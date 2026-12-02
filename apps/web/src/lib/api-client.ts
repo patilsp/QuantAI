@@ -10,8 +10,11 @@ import {
   ApprovalListResponseSchema,
   AssessmentListResponseSchema,
   BuyCandidatesResponseSchema,
+  DatasetListResponseSchema,
   DhanTokenStatusResponseSchema,
   ErrorEnvelopeSchema,
+  ExperimentDetailResponseSchema,
+  ExperimentListResponseSchema,
   ExpiryListResponseSchema,
   FeedStatusResponseSchema,
   InstrumentIntelligenceResponseSchema,
@@ -26,6 +29,7 @@ import {
   OptionChainResponseSchema,
   ProfileSummarySchema,
   ReadinessResponseSchema,
+  StrategyListResponseSchema,
   SystemInfoResponseSchema,
   UserSummarySchema,
   VixContextResponseSchema,
@@ -44,8 +48,12 @@ import {
   type ApprovalListResponse,
   type AssessmentListResponse,
   type BuyCandidatesResponse,
+  type CreateExperimentRequest,
+  type DatasetListResponse,
   type DhanTokenStatusResponse,
   type DhanTokenStoreRequest,
+  type ExperimentDetailResponse,
+  type ExperimentListResponse,
   type ExpiryListResponse,
   type FeedStatusResponse,
   type InstrumentIntelligenceResponse,
@@ -61,6 +69,7 @@ import {
   type OptionChainResponse,
   type ProfileSummary,
   type RunBriefingRequest,
+  type StrategyListResponse,
   type ProfileUpdateRequest,
   type ReadinessResponse,
   type SystemInfoResponse,
@@ -302,4 +311,21 @@ export const quantApiClient = {
       BuyCandidatesResponseSchema,
     );
   },
+
+  listResearchStrategies: (): Promise<StrategyListResponse> =>
+    fetchJson("/api/v1/research/strategies", StrategyListResponseSchema),
+
+  listResearchDatasets: (): Promise<DatasetListResponse> =>
+    fetchJson("/api/v1/research/datasets", DatasetListResponseSchema),
+
+  listResearchExperiments: (): Promise<ExperimentListResponse> =>
+    fetchJson("/api/v1/research/experiments", ExperimentListResponseSchema),
+
+  createResearchExperiment: (
+    payload: Partial<CreateExperimentRequest> & { strategy_name: string; dataset_id: string },
+  ): Promise<ExperimentDetailResponse> =>
+    fetchJson("/api/v1/research/experiments", ExperimentDetailResponseSchema, {
+      method: "POST",
+      body: payload,
+    }),
 };

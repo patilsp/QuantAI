@@ -1,6 +1,6 @@
 # PHASE 08 — Quantitative Research
 
-**Phase Status:** `NOT IMPLEMENTED`  
+**Phase Status:** `IMPLEMENTED`  
 **Target Migration(s):** `0009_quantitative_research_and_experiments.py`
 
 ---
@@ -80,10 +80,10 @@ Enable rigorous, reproducible, zero-lookahead quantitative research for `NIFTY` 
 
 | Task ID | Title | Priority | Dependencies | Acceptance Criteria | Status |
 | --- | --- | --- | --- | --- | --- |
-| `P08-T01` | Immutable Parquet dataset catalog & SHA-256 manifest verifier (`quant-core`) | P0 | Phase 2, Phase 7 | Fails loudly on missing ranges or checksum mismatch; Polars lazy scans verified | `NOT IMPLEMENTED` |
-| `P08-T02` | Exact `Decimal` Indian NSE options transaction cost & slippage models | P0 | Phase 7 | Unit + Hypothesis tests verify brokerage, STT, exchange, SEBI, GST, stamp duty, slippage | `NOT IMPLEMENTED` |
-| `P08-T03` | Strategy Registry & causal event-driven backtester (`BUY` + `INTRADAY` only) | P0 | `P08-T01`, `P08-T02` | Anti-lookahead test passes; rejects `SELL` or unsupported instruments | `NOT IMPLEMENTED` |
-| `P08-T04` | Walk-forward validation engine & performance metric calculator | P0 | `P08-T03` | Non-overlapping folds enforced; IS vs. OOS metrics & drawdown verified | `NOT IMPLEMENTED` |
-| `P08-T05` | Alembic migration `0009` (`research_datasets`, `research_experiments`, `backtest_trades`) | P0 | Phase 7 | Upgrade/downgrade passes; `NUMERIC` money columns enforced | `NOT IMPLEMENTED` |
-| `P08-T06` | `workers/research` async runner + Research REST APIs + Zod contracts | P0 | `P08-T04`, `P08-T05` | Reproducible experiment persistence and RBAC verified | `NOT IMPLEMENTED` |
-| `P08-T07` | Frontend Quantitative Research Lab (`/research`) | P1 | `P08-T06` | Experiment launcher, comparison table, cost breakdown, Vitest + build pass | `NOT IMPLEMENTED` |
+| `P08-T01` | Immutable Parquet dataset catalog & SHA-256 manifest verifier (`quant-core`) | P0 | Phase 2, Phase 7 | Fails loudly on missing ranges or checksum mismatch; Polars lazy scans verified | `IMPLEMENTED` |
+| `P08-T02` | Exact `Decimal` Indian NSE options transaction cost & slippage models | P0 | Phase 7 | Unit + Hypothesis tests verify brokerage, STT, exchange, SEBI, GST, stamp duty, slippage | `IMPLEMENTED` |
+| `P08-T03` | Strategy Registry & causal event-driven backtester (`BUY` + `INTRADAY` only) | P0 | `P08-T01`, `P08-T02` | Anti-lookahead test passes; rejects `SELL` or unsupported instruments | `IMPLEMENTED` |
+| `P08-T04` | Walk-forward validation engine & performance metric calculator | P0 | `P08-T03` | Non-overlapping folds enforced; IS vs. OOS metrics & drawdown verified | `IMPLEMENTED` |
+| `P08-T05` | Alembic migration `0009` (`research_datasets`, `research_experiments`, `backtest_trades`) | P0 | Phase 7 | Upgrade/downgrade passes; `NUMERIC` money columns enforced | `IMPLEMENTED` |
+| `P08-T06` | `workers/research` async runner + Research REST APIs + Zod contracts | P0 | `P08-T04`, `P08-T05` | Reproducible experiment persistence and RBAC verified | `IMPLEMENTED` |
+| `P08-T07` | Frontend Quantitative Research Lab (`/research`) | P1 | `P08-T06` | Experiment launcher, comparison table, cost breakdown, Vitest + build pass | `IMPLEMENTED` |

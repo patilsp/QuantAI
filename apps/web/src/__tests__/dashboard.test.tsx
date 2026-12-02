@@ -10,6 +10,7 @@ import {
   MeResponseSchema,
   NewsItemListResponseSchema,
   OptionChainResponseSchema,
+  StrategyListResponseSchema,
   SystemInfoResponseSchema,
 } from "@quant-ai/api-contracts";
 import LoginPage from "@/app/login/page";
@@ -241,5 +242,18 @@ describe("Quant AI Phase 1 Frontend", () => {
       quotes: [],
     });
     expect(optionChain.atm_strike).toBe("24500.0000");
+
+    const strategies = StrategyListResponseSchema.parse({
+      strategies: [
+        {
+          name: "vwap_momentum_buy",
+          version: "1.0.0",
+          description: "Intraday CE/PE option buying on VWAP momentum.",
+          allowed_instruments: ["NIFTY", "BANKNIFTY"],
+          default_params: { lookback_bars: 3, qty: 75 },
+        },
+      ],
+    });
+    expect(strategies.strategies[0]?.name).toBe("vwap_momentum_buy");
   });
 });

@@ -12,6 +12,7 @@ from quant_api.routers import (
     news,
     options,
     profile,
+    research,
     users,
 )
 
@@ -26,3 +27,4 @@ api_v1_router.include_router(news.router)
 api_v1_router.include_router(alerts.router)
 api_v1_router.include_router(agents.router)
 api_v1_router.include_router(options.router)
+api_v1_router.include_router(research.router)
