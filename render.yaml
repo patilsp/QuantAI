@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: quantai-api
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health/live
+    autoDeploy: true
+    envVars:
+      - key: QUANT_ENV
+        value: production
+      - key: QUANT_LOG_LEVEL
+        value: INFO
+      - key: QUANT_LOG_FORMAT
+        value: json
+      - key: QUANT_TIMEZONE
+        value: Asia/Kolkata
+      - key: QUANT_INITIAL_CAPITAL_INR
+        value: "100000.00"
+      - key: RUN_MIGRATIONS_ON_START
+        value: "true"
+      - key: QUANT_SESSION_SECRET
+        generateValue: true
+      - key: QUANT_VAULT_MASTER_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: QUANT_CORS_ORIGINS
+        sync: false
