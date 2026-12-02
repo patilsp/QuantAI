@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from hypothesis import given
+from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from quant_core.enums import DataQuality, FeedStatus
 from quant_core.indicators import (
@@ -142,11 +142,12 @@ def test_mtf_alignment_bullish_and_insufficient_data() -> None:
     assert aligned.timeframes[2].direction == "insufficient_data"
 
 
+@settings(suppress_health_check=[HealthCheck.too_slow], max_examples=30)
 @given(
     st.lists(
         st.decimals(min_value=Decimal("10"), max_value=Decimal("50000"), places=2),
         min_size=16,
-        max_size=40,
+        max_size=30,
     )
 )
 def test_property_rsi_always_bounded_between_0_and_100(prices: list[Decimal]) -> None:

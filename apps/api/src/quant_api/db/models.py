@@ -13,6 +13,7 @@ from uuid import UUID
 from quant_core.enums import Role, UserStatus
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -331,3 +332,66 @@ class IndicatorSnapshot(Base):
         default=utc_now,
         nullable=False,
     )
+
+
+class NewsSource(Base, TimestampMixin):
+    __tablename__ = "news_sources"
+    __table_args__ = (
+        CheckConstraint(
+            "source_tier IN ('official', 'tier1_wire', 'secondary')",
+            name="source_tier_valid",
+        ),
+        CheckConstraint("poll_interval_sec > 0", name="poll_interval_positive"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    source_tier: Mapped[str] = mapped_column(String(24), nullable=False)
+    base_url: Mapped[str] = mapped_column(Text, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    poll_interval_sec: Mapped[int] = mapped_column(Integer, nullable=False, default=300)
+
+
+class NewsItem(Base):
+    __tablename__ = "news_items"
+    __table_args__ = (
+        CheckConstraint(
+            "impact_level IN ('high', 'medium', 'low', 'unknown')",
+            name="impact_level_valid",
+        ),
+        CheckConstraint(
+            "verification_status IN ('verified_official', 'corroborated', 'unverified')",
+            name="verification_status_valid",
+        ),
+        CheckConstraint("schema_version > 0", name="schema_version_positive"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
+    source_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("news_sources.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    dedupe_key: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    source_url: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_payload_json: Mapped[dict[str, Any]] = mapped_column(JSON_VARIANT, nullable=False)
+    published_ts: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    received_ts: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+    instruments_json: Mapped[list[str]] = mapped_column(
+        JSON_VARIANT, nullable=False, default=list
+    )
+    category: Mapped[str] = mapped_column(String(32), nullable=False, default="unknown")
+    impact_level: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="unknown", index=True
+    )
+    verification_status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="unverified"
+    )
+    corroboration_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    ai_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ai_model: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

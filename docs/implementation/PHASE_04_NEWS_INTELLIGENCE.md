@@ -1,6 +1,6 @@
 # PHASE 04 — News Intelligence
 
-**Phase Status:** `NOT IMPLEMENTED`  
+**Phase Status:** `IMPLEMENTED` (`P04-T01`–`P04-T07` implemented & verified)  
 **Target Migration(s):** `0005_news_intelligence.py`
 
 ---
@@ -75,10 +75,10 @@ Provide timely, deduplicated, source-verified Indian financial and macro news in
 
 | Task ID | Title | Priority | Dependencies | Acceptance Criteria | Status |
 | --- | --- | --- | --- | --- | --- |
-| `P04-T01` | Alembic migration `0005` (`news_sources`, `news_items`) | P0 | Phase 1 | Upgrade/downgrade passes; unique `dedupe_key` and enum checks enforced | `NOT IMPLEMENTED` |
-| `P04-T02` | `NewsProviderAdapter` interface & official RSS/announcement adapters (RBI/SEBI/NSE) | P0 | `P04-T01` | Fixture tests pass; HTTPS-only validation; isolated per-source error handling | `NOT IMPLEMENTED` |
-| `P04-T03` | Deterministic deduplication engine & source verification tiering | P0 | `P04-T02` | Idempotent ingestion; corroborated items link cleanly without duplicate rows | `NOT IMPLEMENTED` |
-| `P04-T04` | Deterministic instrument/category classifier (`NIFTY`, `BANKNIFTY`, macro, banking) | P0 | `P04-T03` | Unit tests verify tagging accuracy and `unknown` fallback | `NOT IMPLEMENTED` |
-| `P04-T05` | Bounded AI summarizer & impact assessor (schema-validated, injection-hardened) | P1 | `P04-T04` | Graceful fallback to `ai_summary=null` when LLM unavailable; zero tool access | `NOT IMPLEMENTED` |
-| `P04-T06` | News REST API (`/api/v1/news`, `/sources`) + Zod contracts | P0 | `P04-T04` | Cursor pagination, filtering, and RBAC tests pass | `NOT IMPLEMENTED` |
-| `P04-T07` | Frontend News Intelligence Workspace (`/news`) | P1 | `P04-T06` | Sanitized rendering, trust-tier badges, IST timestamps, Vitest + build pass | `NOT IMPLEMENTED` |
+| `P04-T01` | Alembic migration `0005` (`news_sources`, `news_items`) | P0 | Phase 1 | Upgrade/downgrade passes; unique `dedupe_key` and enum checks enforced | `IMPLEMENTED` |
+| `P04-T02` | `NewsProviderAdapter` interface & official RSS/announcement adapters (RBI/SEBI/NSE) | P0 | `P04-T01` | Fixture tests pass; HTTPS-only validation; isolated per-source error handling | `IMPLEMENTED` |
+| `P04-T03` | Deterministic deduplication engine & source verification tiering | P0 | `P04-T02` | Idempotent ingestion; corroborated items link cleanly without duplicate rows | `IMPLEMENTED` |
+| `P04-T04` | Deterministic instrument/category classifier (`NIFTY`, `BANKNIFTY`, macro, banking) | P0 | `P04-T03` | Unit tests verify tagging accuracy and `unknown` fallback | `IMPLEMENTED` |
+| `P04-T05` | Bounded AI summarizer & impact assessor (schema-validated, injection-hardened) | P1 | `P04-T04` | Graceful fallback to `ai_summary=null` when LLM unavailable; zero tool access | `IMPLEMENTED` |
+| `P04-T06` | News REST API (`/api/v1/news`, `/sources`) + Zod contracts | P0 | `P04-T04` | Cursor pagination, filtering, and RBAC tests pass | `IMPLEMENTED` |
+| `P04-T07` | Frontend News Intelligence Workspace (`/news`) | P1 | `P04-T06` | Sanitized rendering, trust-tier badges, IST timestamps, Vitest + build pass | `IMPLEMENTED` |

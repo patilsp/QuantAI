@@ -10,6 +10,8 @@ import {
   LogoutResponseSchema,
   MarketOverviewResponseSchema,
   MeResponseSchema,
+  NewsItemListResponseSchema,
+  NewsSourceListResponseSchema,
   ProfileSummarySchema,
   ReadinessResponseSchema,
   SystemInfoResponseSchema,
@@ -29,6 +31,8 @@ import {
   type LogoutResponse,
   type MarketOverviewResponse,
   type MeResponse,
+  type NewsItemListResponse,
+  type NewsSourceListResponse,
   type ProfileSummary,
   type ProfileUpdateRequest,
   type ReadinessResponse,
@@ -186,4 +190,18 @@ export const quantApiClient = {
 
   getVixContext: (): Promise<VixContextResponse> =>
     fetchJson("/api/v1/intelligence/vix", VixContextResponseSchema),
+
+  listNews: (params?: {
+    instrument?: string;
+    impact_level?: string;
+  }): Promise<NewsItemListResponse> => {
+    const query = new URLSearchParams();
+    if (params?.instrument) query.set("instrument", params.instrument);
+    if (params?.impact_level) query.set("impact_level", params.impact_level);
+    const suffix = query.toString() ? `?${query.toString()}` : "";
+    return fetchJson(`/api/v1/news${suffix}`, NewsItemListResponseSchema);
+  },
+
+  listNewsSources: (): Promise<NewsSourceListResponse> =>
+    fetchJson("/api/v1/news/sources", NewsSourceListResponseSchema),
 };

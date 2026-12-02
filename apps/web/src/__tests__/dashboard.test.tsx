@@ -6,6 +6,7 @@ import {
   FeedStatusResponseSchema,
   MarketOverviewResponseSchema,
   MeResponseSchema,
+  NewsItemListResponseSchema,
   SystemInfoResponseSchema,
 } from "@quant-ai/api-contracts";
 import LoginPage from "@/app/login/page";
@@ -160,5 +161,29 @@ describe("Quant AI Phase 1 Frontend", () => {
     expect(
       screen.getByText(/Loading NIFTY, BANKNIFTY, and INDIAVIX intelligence/i),
     ).toBeInTheDocument();
+
+    const newsList = NewsItemListResponseSchema.parse({
+      items: [
+        {
+          id: "01938184-1234-7000-8000-000000000010",
+          source_id: "01938184-1234-7000-8000-000000000011",
+          source_name: "RBI Press Releases",
+          source_tier: "official",
+          title: "RBI MPC keeps Repo Rate unchanged",
+          source_url: "https://www.rbi.org.in/press/mpc",
+          published_ts: "2026-12-02T04:30:00Z",
+          received_ts: "2026-12-02T04:31:00Z",
+          instruments: ["NIFTY", "BANKNIFTY"],
+          category: "macro",
+          impact_level: "high",
+          verification_status: "verified_official",
+          corroboration_count: 1,
+          ai_summary: null,
+          ai_model: null,
+        },
+      ],
+      next_cursor: null,
+    });
+    expect(newsList.items[0]?.verification_status).toBe("verified_official");
   });
 });
