@@ -64,7 +64,4 @@ services:
       - key: NEXT_PUBLIC_APP_ENV
         value: production
       - key: QUANT_API_PROXY_TARGET
-        fromService:
-          type: web
-          name: quantai-api
-          property: host
+        value: https://quantai-api-dfwb.onrender.com
