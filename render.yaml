@@ -48,7 +48,7 @@ services:
           name: quantai-redis
           property: connectionString
       - key: QUANT_CORS_ORIGINS
-        value: '["https://quantai-web.onrender.com"]'
+        value: '["https://quantai-web-87ii.onrender.com","https://quantai-web.onrender.com"]'
 
   - type: web
     name: quantai-web
