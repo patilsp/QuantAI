@@ -1,11 +1,13 @@
 """Idempotent news ingestion service with deduplication and bounded AI summarization."""
 
+from datetime import datetime
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quant_api.db.models import NewsItem, NewsSource
 from quant_api.logging import get_logger
-from quant_api.news.adapters import RawNewsEntry
+from quant_api.news.adapters import OfficialRssAdapter, RawNewsEntry
 from quant_api.news.classifier import (
     DisabledNewsSummarizer,
     NewsSummarizerProtocol,
@@ -88,3 +90,63 @@ async def ingest_entries_for_source(
 
     await db.flush()
     return inserted, deduplicated
+
+
+_DEFAULT_OFFICIAL_NEWS_SOURCES: tuple[tuple[str, str, str], ...] = (
+    ("RBI Press Releases", "official", "https://rbi.org.in/pressreleases_rss.xml"),
+    ("SEBI Latest Updates", "official", "https://www.sebi.gov.in/sebirss.xml"),
+)
+
+
+async def sync_enabled_news_sources(
+    *,
+    db: AsyncSession,
+    clock: MarketClock,
+    adapter: OfficialRssAdapter | None = None,
+) -> tuple[int, int, int, list[str], datetime]:
+    """Poll all enabled news sources (seeding default RBI/SEBI official feeds if empty)."""
+    now_utc = clock.now_utc()
+    sources = list(
+        (await db.execute(select(NewsSource).where(NewsSource.enabled.is_(True)))).scalars().all()
+    )
+    if not sources:
+        any_existing = (await db.execute(select(NewsSource).limit(1))).scalar_one_or_none()
+        if any_existing is None:
+            for name, tier, url in _DEFAULT_OFFICIAL_NEWS_SOURCES:
+                src = NewsSource(
+                    name=name,
+                    source_tier=tier,
+                    base_url=url,
+                    enabled=True,
+                    poll_interval_sec=300,
+                    created_at=now_utc,
+                    updated_at=now_utc,
+                )
+                db.add(src)
+                sources.append(src)
+            await db.flush()
+
+    rss_adapter = adapter or OfficialRssAdapter()
+    sources_polled = 0
+    total_inserted = 0
+    total_deduped = 0
+    failed_sources: list[str] = []
+
+    for source in sources:
+        sources_polled += 1
+        try:
+            entries = await rss_adapter.fetch(source.base_url)
+            inserted, deduped = await ingest_entries_for_source(
+                db=db, clock=clock, source=source, entries=entries
+            )
+            total_inserted += inserted
+            total_deduped += deduped
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "news_source_sync_failed",
+                source=source.name,
+                error_type=type(exc).__name__,
+            )
+            failed_sources.append(source.name)
+
+    return sources_polled, total_inserted, total_deduped, failed_sources, now_utc

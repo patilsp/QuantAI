@@ -22,7 +22,9 @@ from quant_api.schemas.news import (
     NewsSourceListResponse,
     NewsSourceSummary,
     NewsSourceUpdateRequest,
+    NewsSyncResponse,
 )
+from quant_api.services.news_ingestion import sync_enabled_news_sources
 from quant_core.clock import MarketClock
 from quant_core.enums import Instrument, Role
 
@@ -197,4 +199,42 @@ async def update_news_source(
         base_url=source.base_url,
         enabled=source.enabled,
         poll_interval_sec=source.poll_interval_sec,
+    )
+
+
+@router.post("/admin/news/sync", response_model=NewsSyncResponse)
+async def trigger_news_sync(
+    request: Request,
+    owner: User = Depends(_require_owner),
+    db: AsyncSession = Depends(get_db_session),
+) -> NewsSyncResponse:
+    """Owner-only on-demand poll of enabled official RSS/Atom news feeds."""
+    verify_same_origin(request)
+    clock: MarketClock = request.app.state.clock
+    request_id = str(getattr(request.state, "request_id", ""))
+
+    polled, inserted, deduped, failed, synced_at = await sync_enabled_news_sources(
+        db=db, clock=clock
+    )
+    await record_audit_event(
+        db=db,
+        clock=clock,
+        event_type="admin.news_sync_triggered",
+        actor_user_id=owner.id,
+        request_id=request_id,
+        payload={
+            "sources_polled": polled,
+            "items_inserted": inserted,
+            "items_deduplicated": deduped,
+            "failed_sources": failed,
+        },
+        source="quant_api.news",
+    )
+
+    return NewsSyncResponse(
+        sources_polled=polled,
+        items_inserted=inserted,
+        items_deduplicated=deduped,
+        failed_sources=failed,
+        synced_at_utc=synced_at,
     )

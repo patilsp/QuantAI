@@ -52,3 +52,13 @@ export const NewsItemListResponseSchema = z.object({
   next_cursor: z.string().nullable().optional(),
 });
 export type NewsItemListResponse = z.infer<typeof NewsItemListResponseSchema>;
+
+
+export const NewsSyncResponseSchema = z.object({
+  sources_polled: z.number().int(),
+  items_inserted: z.number().int(),
+  items_deduplicated: z.number().int(),
+  failed_sources: z.array(z.string()),
+  synced_at_utc: z.string(),
+});
+export type NewsSyncResponse = z.infer<typeof NewsSyncResponseSchema>;

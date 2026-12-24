@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -9,7 +9,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader, Section } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateMessage } from "@/components/ui/state-message";
+import { useToast } from "@/components/ui/toast";
 import { ApiClientError, quantApiClient } from "@/lib/api-client";
+import { authMeQuery } from "@/lib/queries";
 import { cn, formatIstDateTime, humanize } from "@/lib/utils";
 
 function impactVariant(level: string): "danger" | "warning" | "neutral" {
@@ -31,8 +33,13 @@ function verificationVariant(status: string): "success" | "default" | "neutral" 
 }
 
 export default function NewsIntelligencePage() {
+  const queryClient = useQueryClient();
+  const { notify } = useToast();
   const [instrumentFilter, setInstrumentFilter] = useState<string>("");
   const [impactFilter, setImpactFilter] = useState<string>("");
+
+  const meQuery = useQuery(authMeQuery());
+  const isOwner = meQuery.data?.user.role === "owner_admin";
 
   const newsQuery = useQuery({
     queryKey: ["news-feed", instrumentFilter, impactFilter],
@@ -43,6 +50,27 @@ export default function NewsIntelligencePage() {
       }),
     refetchInterval: 30_000,
     retry: false,
+  });
+
+  const syncMutation = useMutation({
+    mutationFn: quantApiClient.triggerNewsSync,
+    onSuccess: async (res) => {
+      const failNote =
+        res.failed_sources.length > 0
+          ? ` (${res.failed_sources.length} source failed)`
+          : "";
+      notify(
+        `News synced: ${res.items_inserted} new, ${res.items_deduplicated} deduplicated from ${res.sources_polled} source(s)${failNote}.`,
+        "success",
+      );
+      await queryClient.invalidateQueries({ queryKey: ["news-feed"] });
+    },
+    onError: (err) => {
+      notify(
+        err instanceof ApiClientError ? err.message : "News sync failed.",
+        "error",
+      );
+    },
   });
 
   const isAuthError =
@@ -87,6 +115,17 @@ export default function NewsIntelligencePage() {
           <option value="low">Low</option>
         </select>
       </div>
+
+      {isOwner ? (
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={() => syncMutation.mutate()}
+          disabled={syncMutation.isPending}
+        >
+          {syncMutation.isPending ? "Syncing..." : "Sync news"}
+        </Button>
+      ) : null}
     </div>
   );
 

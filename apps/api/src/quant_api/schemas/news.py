@@ -46,3 +46,11 @@ class NewsItemSummary(BaseModel):
 class NewsItemListResponse(BaseModel):
     items: list[NewsItemSummary]
     next_cursor: str | None = None
+
+
+class NewsSyncResponse(BaseModel):
+    sources_polled: int
+    items_inserted: int
+    items_deduplicated: int
+    failed_sources: list[str]
+    synced_at_utc: datetime

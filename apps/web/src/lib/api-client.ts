@@ -31,6 +31,7 @@ import {
   MeResponseSchema,
   NewsItemListResponseSchema,
   NewsSourceListResponseSchema,
+  NewsSyncResponseSchema,
   OptionChainResponseSchema,
   PaperEntryResponseSchema,
   PaperPerformanceResponseSchema,
@@ -82,6 +83,7 @@ import {
   type MeResponse,
   type NewsItemListResponse,
   type NewsSourceListResponse,
+  type NewsSyncResponse,
   type OptionChainResponse,
   type PaperEntryResponse,
   type PaperPerformanceResponse,
@@ -275,6 +277,11 @@ export const quantApiClient = {
 
   listNewsSources: (): Promise<NewsSourceListResponse> =>
     fetchJson("/api/v1/news/sources", NewsSourceListResponseSchema),
+
+  triggerNewsSync: (): Promise<NewsSyncResponse> =>
+    fetchJson("/api/v1/admin/news/sync", NewsSyncResponseSchema, {
+      method: "POST",
+    }),
 
   listAlertRules: (): Promise<AlertRuleListResponse> =>
     fetchJson("/api/v1/alerts/rules", AlertRuleListResponseSchema),
