@@ -19,7 +19,9 @@ COPY package.json pnpm-workspace.yaml ./
 COPY packages/api-contracts ./packages/api-contracts
 COPY apps/web ./apps/web
 ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+ARG QUANT_API_PROXY_TARGET=""
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
+ENV QUANT_API_PROXY_TARGET=$QUANT_API_PROXY_TARGET
 ENV NEXT_OUTPUT_STANDALONE=true
 RUN pnpm --filter @quant-ai/web build
 

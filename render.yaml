@@ -1,4 +1,17 @@
+databases:
+  - name: quantai-db
+    plan: free
+    region: virginia
+    databaseName: quantai
+    user: quantai
+
 services:
+  - type: keyvalue
+    name: quantai-redis
+    plan: free
+    region: virginia
+    ipAllowList: []
+
   - type: web
     name: quantai-api
     runtime: docker
@@ -26,8 +39,32 @@ services:
       - key: QUANT_VAULT_MASTER_KEY
         generateValue: true
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: quantai-db
+          property: connectionString
       - key: REDIS_URL
-        sync: false
+        fromService:
+          type: keyvalue
+          name: quantai-redis
+          property: connectionString
       - key: QUANT_CORS_ORIGINS
-        sync: false
+        value: '["https://quantai-web.onrender.com"]'
+
+  - type: web
+    name: quantai-web
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./apps/web/Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    envVars:
+      - key: NEXT_PUBLIC_API_BASE_URL
+        value: ""
+      - key: NEXT_PUBLIC_APP_ENV
+        value: production
+      - key: QUANT_API_PROXY_TARGET
+        fromService:
+          type: web
+          name: quantai-api
+          property: host
