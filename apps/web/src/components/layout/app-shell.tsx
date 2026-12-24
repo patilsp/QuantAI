@@ -158,7 +158,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                           onClick={onNavigate}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors",
+                            "flex items-center gap-2 rounded-md px-2 py-1 text-[14px] leading-5 transition-colors",
                             active
                               ? "bg-selected font-medium text-ink"
                               : isAdmin
@@ -370,7 +370,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[960px] flex-1 px-5 py-8 sm:px-12">{children}</main>
       </div>
 
       {/* Collapsible right-side AI assistant (lazy-loaded once opened) */}
