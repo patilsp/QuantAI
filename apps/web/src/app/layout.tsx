@@ -1,18 +1,29 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Quant AI — Private Derivatives Intelligence",
+  title: { default: "Quant AI", template: "%s \u00b7 Quant AI" },
   description:
-    "Private AI-assisted quantitative trading intelligence and research platform for NIFTY and BANKNIFTY intraday options.",
+    "Private AI-assisted quantitative trading intelligence and research workspace for NIFTY and BANKNIFTY intraday options.",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#191919" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="antialiased">
         <Providers>
           <AppShell>{children}</AppShell>

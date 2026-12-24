@@ -2,54 +2,77 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { PageHeader, Section } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StateMessage } from "@/components/ui/state-message";
+import { StatusIndicator, type StatusTone } from "@/components/ui/status-indicator";
+import { useToast } from "@/components/ui/toast";
 import { ApiClientError, quantApiClient } from "@/lib/api-client";
+import { authMeQuery, feedStatusQuery, queryKeys } from "@/lib/queries";
+import { formatIstDateTime, formatNumber, humanize } from "@/lib/utils";
+
+function mapFeedState(status: string | undefined): { tone: StatusTone; label: string } {
+  if (!status) return { tone: "neutral", label: "Unavailable" };
+  const normalized = status.toLowerCase();
+  if (normalized === "connected" || normalized === "live" || normalized === "valid") {
+    return { tone: "pos", label: "Connected" };
+  }
+  if (normalized === "delayed" || normalized === "degraded") {
+    return { tone: "warn", label: "Delayed" };
+  }
+  if (normalized === "stale") {
+    return { tone: "warn", label: "Stale" };
+  }
+  if (normalized === "disconnected" || normalized === "closed" || normalized === "error") {
+    return { tone: "neg", label: "Disconnected" };
+  }
+  return { tone: "neutral", label: humanize(status) };
+}
+
+function mapQualityState(quality: string | undefined): { tone: StatusTone; label: string } {
+  if (!quality) return { tone: "neutral", label: "Unavailable" };
+  const normalized = quality.toLowerCase();
+  if (normalized === "valid") return { tone: "pos", label: "Valid" };
+  if (normalized === "delayed") return { tone: "warn", label: "Delayed" };
+  if (normalized === "stale") return { tone: "warn", label: "Stale" };
+  if (normalized === "disconnected") return { tone: "neg", label: "Disconnected" };
+  return { tone: "neg", label: humanize(quality) };
+}
 
 export default function FeedHealthPage() {
   const queryClient = useQueryClient();
-  const meQuery = useQuery({
-    queryKey: ["auth-me"],
-    queryFn: quantApiClient.getMe,
-    retry: false,
-  });
-  const feedQuery = useQuery({
-    queryKey: ["market-feed-status"],
-    queryFn: quantApiClient.getFeedStatus,
-    refetchInterval: 10_000,
-    retry: false,
-  });
+  const { notify } = useToast();
+
+  const meQuery = useQuery(authMeQuery());
+  const feedQuery = useQuery(feedStatusQuery());
 
   const [clientId, setClientId] = useState("");
   const [accessToken, setAccessToken] = useState("");
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const tokenMutation = useMutation({
     mutationFn: quantApiClient.upsertDhanToken,
     onSuccess: async () => {
       setClientId("");
       setAccessToken("");
-      setFeedback("DhanHQ v2 token encrypted and saved in vault (24h TTL).");
-      await queryClient.invalidateQueries({ queryKey: ["market-feed-status"] });
+      setFormError(null);
+      notify("DhanHQ v2 token encrypted and stored in vault (24h TTL).", "success");
+      await queryClient.invalidateQueries({ queryKey: queryKeys.feedStatus });
     },
     onError: (err) => {
-      setFeedback(
+      const message =
         err instanceof ApiClientError
           ? err.message
-          : "Failed to store DhanHQ token.",
-      );
+          : "Failed to store DhanHQ token.";
+      setFormError(message);
+      notify(message, "error");
     },
   });
 
   function handleSaveToken(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFeedback(null);
+    setFormError(null);
     tokenMutation.mutate({
       client_id: clientId,
       access_token: accessToken,
@@ -59,131 +82,259 @@ export default function FeedHealthPage() {
 
   const isOwner = meQuery.data?.user.role === "owner_admin";
   const feed = feedQuery.data;
+  const feedState = mapFeedState(feed?.feed_status);
+  const qualityState = mapQualityState(feed?.data_quality);
+
+  let tokenState: { tone: StatusTone; label: string } = {
+    tone: "neutral",
+    label: "Unavailable",
+  };
+  if (feed) {
+    if (feed.dhan_token_configured && !feed.dhan_token_expired) {
+      tokenState = { tone: "pos", label: "Configured" };
+    } else if (feed.dhan_token_configured && feed.dhan_token_expired) {
+      tokenState = { tone: "warn", label: "Expired" };
+    } else {
+      tokenState = { tone: "warn", label: "Not configured" };
+    }
+  }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-100">
-          DhanHQ v2 Feed Health &amp; Data Quality
-        </h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Read-only market data pipeline telemetry (NIFTY, BANKNIFTY, INDIAVIX). Order placement APIs are absent.
-        </p>
-      </div>
+    <div>
+      <PageHeader
+        title="Market feed"
+        description="Read-only DhanHQ v2 market data pipeline telemetry (NIFTY, BANKNIFTY, INDIAVIX). Order placement APIs are absent."
+        meta={
+          feedQuery.isFetching && !feedQuery.isPending ? (
+            <span>Updating</span>
+          ) : undefined
+        }
+        actions={
+          <Button
+            size="sm"
+            onClick={() => void feedQuery.refetch()}
+            disabled={feedQuery.isFetching}
+          >
+            Refresh
+          </Button>
+        }
+      />
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardDescription>WebSocket Feed Status</CardDescription>
-            <CardTitle className="text-lg uppercase">
-              {feed ? feed.feed_status : "—"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-slate-400">
-            Reconnects: {feed ? feed.reconnect_count : "—"}
-          </CardContent>
-        </Card>
+      <Section
+        id="feed-telemetry"
+        title="Pipeline telemetry"
+        description="Live WebSocket transport, data quality gate, and 24h token vault status."
+      >
+        {feedQuery.isPending ? (
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+          </div>
+        ) : feedQuery.isError ? (
+          <StateMessage
+            tone="unavailable"
+            title="Feed telemetry unavailable"
+            description={
+              feedQuery.error instanceof ApiClientError
+                ? feedQuery.error.message
+                : "Could not reach /api/v1/market/feed/status."
+            }
+            action={
+              <Button size="sm" onClick={() => void feedQuery.refetch()}>
+                Retry
+              </Button>
+            }
+          />
+        ) : (
+          <div className="space-y-4">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-line text-xs font-medium text-ink-2">
+                    <th scope="col" className="py-2 pr-4 font-medium">
+                      Check
+                    </th>
+                    <th scope="col" className="py-2 pr-4 font-medium">
+                      State
+                    </th>
+                    <th scope="col" className="py-2 pr-4 text-right font-medium">
+                      Metric
+                    </th>
+                    <th scope="col" className="py-2 font-medium">
+                      Details
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  <tr className="hover:bg-hover/50">
+                    <td className="py-2.5 pr-4 font-medium text-ink">
+                      WebSocket feed
+                    </td>
+                    <td className="py-2.5 pr-4">
+                      <StatusIndicator tone={feedState.tone} label={feedState.label} />
+                    </td>
+                    <td className="py-2.5 pr-4 text-right font-mono text-xs tabular-nums text-ink-2">
+                      {feed ? `${feed.reconnect_count} reconnects` : "—"}
+                    </td>
+                    <td className="py-2.5 text-xs text-ink-2">
+                      {feed ? `Raw status: ${feed.feed_status}` : "—"}
+                    </td>
+                  </tr>
 
-        <Card>
-          <CardHeader>
-            <CardDescription>Data Quality Gate</CardDescription>
-            <CardTitle className="text-lg uppercase">
-              {feed ? (
-                <Badge
-                  variant={
-                    feed.data_quality === "valid"
-                      ? "success"
-                      : feed.data_quality === "delayed"
-                        ? "warning"
-                        : "danger"
-                  }
-                >
-                  {feed.data_quality}
-                </Badge>
-              ) : (
-                "—"
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-slate-400">
-            Clock skew:{" "}
-            {feed?.clock_skew_ms != null ? `${feed.clock_skew_ms} ms` : "—"}
-          </CardContent>
-        </Card>
+                  <tr className="hover:bg-hover/50">
+                    <td className="py-2.5 pr-4 font-medium text-ink">
+                      Data quality gate
+                    </td>
+                    <td className="py-2.5 pr-4">
+                      <StatusIndicator tone={qualityState.tone} label={qualityState.label} />
+                    </td>
+                    <td className="py-2.5 pr-4 text-right font-mono text-xs tabular-nums text-ink-2">
+                      {feed?.clock_skew_ms != null
+                        ? `${formatNumber(feed.clock_skew_ms, 0)} ms skew`
+                        : "—"}
+                    </td>
+                    <td className="py-2.5 text-xs text-ink-2">
+                      {feed ? `Quality: ${feed.data_quality}` : "—"}
+                    </td>
+                  </tr>
 
-        <Card>
-          <CardHeader>
-            <CardDescription>DhanHQ 24h Token Vault</CardDescription>
-            <CardTitle className="text-lg">
-              {feed ? (
-                <Badge
-                  variant={
-                    feed.dhan_token_configured && !feed.dhan_token_expired
-                      ? "success"
-                      : "warning"
-                  }
-                >
-                  {feed.dhan_token_configured
-                    ? feed.dhan_token_expired
-                      ? "Expired"
-                      : "Configured"
-                    : "Not Configured"}
-                </Badge>
-              ) : (
-                "—"
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="font-mono text-[11px] text-slate-400">
-            Expires UTC: {feed?.dhan_token_expires_at_utc ?? "—"}
-          </CardContent>
-        </Card>
-      </div>
+                  <tr className="hover:bg-hover/50">
+                    <td className="py-2.5 pr-4 font-medium text-ink">
+                      DhanHQ 24h token vault
+                    </td>
+                    <td className="py-2.5 pr-4">
+                      <StatusIndicator tone={tokenState.tone} label={tokenState.label} />
+                    </td>
+                    <td className="py-2.5 pr-4 text-right font-mono text-xs tabular-nums text-ink-2">
+                      {feed?.dhan_token_expires_at_utc
+                        ? formatIstDateTime(feed.dhan_token_expires_at_utc)
+                        : "—"}
+                    </td>
+                    <td className="py-2.5 text-xs text-ink-2">
+                      Write-only Fernet vault (never echoed)
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
-      {isOwner && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Update Encrypted DhanHQ v2 Token (Owner Only)</CardTitle>
-            <CardDescription>
-              Encrypted at rest with Fernet (AES-CBC + HMAC-SHA256). Tokens are write-only and never returned or sent to LLMs.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSaveToken} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+            {feed ? (
+              <details className="rounded-md border border-line px-3 py-2 text-xs text-ink-2">
+                <summary className="cursor-pointer font-medium text-ink">
+                  Feed diagnostics
+                </summary>
+                <dl className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-ink-muted">Feed status</dt>
+                    <dd className="font-mono text-ink">{feed.feed_status}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-muted">Data quality</dt>
+                    <dd className="font-mono text-ink">{feed.data_quality}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-muted">Reconnect count</dt>
+                    <dd className="font-mono tabular-nums text-ink">
+                      {feed.reconnect_count}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-muted">Clock skew</dt>
+                    <dd className="font-mono tabular-nums text-ink">
+                      {feed.clock_skew_ms != null ? `${feed.clock_skew_ms} ms` : "—"}
+                    </dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="text-ink-muted">Token expiry (UTC)</dt>
+                    <dd className="font-mono tabular-nums text-ink">
+                      {feed.dhan_token_expires_at_utc ?? "—"}
+                    </dd>
+                  </div>
+                </dl>
+              </details>
+            ) : null}
+          </div>
+        )}
+      </Section>
+
+      {isOwner ? (
+        <Section
+          id="dhan-token-vault"
+          title="Update encrypted DhanHQ v2 token"
+          description="Owner-only. Encrypted at rest with Fernet (AES-CBC + HMAC-SHA256). Tokens are write-only and never returned or sent to LLMs."
+        >
+          <form onSubmit={handleSaveToken} className="space-y-4">
+            <div className="divide-y divide-line">
+              <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <div className="min-w-0">
+                  <label
+                    htmlFor="dhan-client-id"
+                    className="block text-sm font-medium text-ink"
+                  >
+                    Dhan Client ID
+                  </label>
+                  <p className="text-xs text-ink-2">
+                    Broker client identifier associated with the 24h token.
+                  </p>
+                </div>
                 <input
+                  id="dhan-client-id"
                   type="text"
                   required
                   placeholder="Dhan Client ID"
                   value={clientId}
                   onChange={(e) => setClientId(e.target.value)}
-                  className="rounded-md border border-[var(--border)] bg-[#0c0f15] px-3 py-2 font-mono text-sm text-slate-100"
-                />
-                <input
-                  type="password"
-                  required
-                  minLength={16}
-                  placeholder="DhanHQ v2 Access Token (24h)"
-                  value={accessToken}
-                  onChange={(e) => setAccessToken(e.target.value)}
-                  className="rounded-md border border-[var(--border)] bg-[#0c0f15] px-3 py-2 font-mono text-sm text-slate-100"
+                  disabled={tokenMutation.isPending}
+                  className="h-9 w-full rounded-md border border-line-strong bg-canvas px-3 font-mono text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60 sm:w-72"
                 />
               </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-sky-300">{feedback ?? ""}</span>
-                <button
-                  type="submit"
+              <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <div className="min-w-0">
+                  <label
+                    htmlFor="dhan-access-token"
+                    className="block text-sm font-medium text-ink"
+                  >
+                    DhanHQ v2 Access Token (24h)
+                  </label>
+                  <p className="text-xs text-ink-2">
+                    Minimum 16 characters. Cleared from the input immediately after storage.
+                  </p>
+                </div>
+                <input
+                  id="dhan-access-token"
+                  type="password"
+                  required
+                  minLength={16}
+                  placeholder="Paste 24h access token"
+                  value={accessToken}
+                  onChange={(e) => setAccessToken(e.target.value)}
                   disabled={tokenMutation.isPending}
-                  className="rounded-md bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50"
-                >
-                  {tokenMutation.isPending ? "Encrypting..." : "Store Encrypted Token"}
-                </button>
+                  className="h-9 w-full rounded-md border border-line-strong bg-canvas px-3 font-mono text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60 sm:w-72"
+                />
               </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
+            </div>
+
+            {formError ? (
+              <p role="alert" className="text-xs text-neg">
+                {formError}
+              </p>
+            ) : null}
+
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={tokenMutation.isPending}
+                className="min-h-10 sm:min-h-8"
+              >
+                {tokenMutation.isPending ? "Encrypting..." : "Store encrypted token"}
+              </Button>
+            </div>
+          </form>
+        </Section>
+      ) : null}
     </div>
   );
 }

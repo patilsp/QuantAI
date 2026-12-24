@@ -2,52 +2,56 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Role } from "@quant-ai/api-contracts";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { PageHeader, Section } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StateMessage } from "@/components/ui/state-message";
+import { StatusIndicator } from "@/components/ui/status-indicator";
+import { useToast } from "@/components/ui/toast";
 import { ApiClientError, quantApiClient } from "@/lib/api-client";
+import { authMeQuery } from "@/lib/queries";
+import { formatIstDateTime, humanize } from "@/lib/utils";
+
+const ADMIN_USERS_KEY = ["admin-users"] as const;
 
 export default function AdminUsersPage() {
   const queryClient = useQueryClient();
-  const meQuery = useQuery({
-    queryKey: ["auth-me"],
-    queryFn: quantApiClient.getMe,
-    retry: false,
-  });
+  const { notify } = useToast();
 
+  const meQuery = useQuery(authMeQuery());
   const isOwner = meQuery.data?.user.role === "owner_admin";
 
   const usersQuery = useQuery({
-    queryKey: ["admin-users"],
+    queryKey: ADMIN_USERS_KEY,
     queryFn: quantApiClient.listAdminUsers,
     enabled: isOwner,
+    retry: false,
   });
 
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [role, setRole] = useState<Role>("viewer");
   const [initialPassword, setInitialPassword] = useState("");
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pendingUserId, setPendingUserId] = useState<string | null>(null);
 
   const createMutation = useMutation({
     mutationFn: quantApiClient.createAdminUser,
-    onSuccess: async () => {
+    onSuccess: async (created) => {
       setEmail("");
       setDisplayName("");
       setInitialPassword("");
-      setFeedback("Trusted user provisioned.");
-      await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      setFormError(null);
+      notify(`Provisioned ${created.display_name} (${created.email}).`, "success");
+      await queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY });
     },
     onError: (err) => {
-      setFeedback(
-        err instanceof ApiClientError ? err.message : "Failed to create user.",
-      );
+      const message =
+        err instanceof ApiClientError ? err.message : "Failed to create user.";
+      setFormError(message);
+      notify(message, "error");
     },
   });
 
@@ -59,14 +63,32 @@ export default function AdminUsersPage() {
       userId: string;
       status: "active" | "suspended";
     }) => quantApiClient.updateAdminUser(userId, { status }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    onMutate: ({ userId }) => {
+      setPendingUserId(userId);
+    },
+    onSuccess: async (updated) => {
+      notify(
+        `${updated.display_name} is now ${updated.status}.`,
+        "success",
+      );
+      await queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY });
+    },
+    onError: (err) => {
+      notify(
+        err instanceof ApiClientError
+          ? err.message
+          : "Failed to update user status.",
+        "error",
+      );
+    },
+    onSettled: () => {
+      setPendingUserId(null);
     },
   });
 
   function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFeedback(null);
+    setFormError(null);
     createMutation.mutate({
       email,
       display_name: displayName,
@@ -75,124 +97,306 @@ export default function AdminUsersPage() {
     });
   }
 
-  if (!isOwner) {
+  if (meQuery.isPending) {
     return (
-      <div className="mx-auto max-w-2xl">
-        <Card>
-          <CardHeader>
-            <CardTitle>Owner Access Required</CardTitle>
-            <CardDescription>
-              Only the primary owner_admin account can manage trusted user access.
-            </CardDescription>
-          </CardHeader>
-        </Card>
+      <div>
+        <PageHeader
+          title="Users"
+          description="Provision and manage 2–5 trusted accounts. Public registration is disabled."
+        />
+        <div className="space-y-3 border-t border-line py-5">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-24 w-full" />
+        </div>
       </div>
     );
   }
 
-  return (
-    <div className="mx-auto max-w-4xl space-y-6">
+  if (meQuery.isError || !meQuery.data) {
+    const isUnauthorized =
+      meQuery.error instanceof ApiClientError && meQuery.error.status === 401;
+    return (
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-100">
-          Trusted User Management
-        </h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Provision and manage 2–5 trusted users. Public registration is permanently absent.
-        </p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Provision Trusted User</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleCreate} className="grid gap-4 sm:grid-cols-2">
-            <input
-              type="email"
-              required
-              placeholder="trader@example.in"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="rounded-md border border-[var(--border)] bg-[#0c0f15] px-3 py-2 text-sm text-slate-100"
-            />
-            <input
-              type="text"
-              required
-              placeholder="Display Name"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="rounded-md border border-[var(--border)] bg-[#0c0f15] px-3 py-2 text-sm text-slate-100"
-            />
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as Role)}
-              className="rounded-md border border-[var(--border)] bg-[#0c0f15] px-3 py-2 text-sm text-slate-100"
-            >
-              <option value="viewer">viewer (read-only)</option>
-              <option value="trader">trader</option>
-              <option value="owner_admin">owner_admin</option>
-            </select>
-            <input
-              type="password"
-              required
-              minLength={12}
-              placeholder="Initial Password (>=12 chars)"
-              value={initialPassword}
-              onChange={(e) => setInitialPassword(e.target.value)}
-              className="rounded-md border border-[var(--border)] bg-[#0c0f15] px-3 py-2 text-sm text-slate-100"
-            />
-            <div className="sm:col-span-2 flex items-center justify-between">
-              <span className="text-xs text-sky-300">{feedback ?? ""}</span>
-              <button
-                type="submit"
-                disabled={createMutation.isPending}
-                className="rounded-md bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+        <PageHeader
+          title="Users"
+          description="Provision and manage 2–5 trusted accounts. Public registration is disabled."
+        />
+        <StateMessage
+          tone={isUnauthorized ? "signin" : "error"}
+          title={isUnauthorized ? "Sign in required" : "Unable to verify access"}
+          description={
+            isUnauthorized
+              ? "Sign in with the owner_admin account to manage trusted users."
+              : meQuery.error instanceof ApiClientError
+                ? meQuery.error.message
+                : "Could not reach the API."
+          }
+          action={
+            isUnauthorized ? (
+              <Link
+                href="/login"
+                className="inline-flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-accent-contrast hover:opacity-90"
               >
-                Provision User
-              </button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+                Go to sign in
+              </Link>
+            ) : (
+              <Button size="sm" onClick={() => void meQuery.refetch()}>
+                Retry
+              </Button>
+            )
+          }
+        />
+      </div>
+    );
+  }
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Provisioned Accounts</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {usersQuery.data?.items.map((u) => (
-            <div
-              key={u.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[#0c0f15] px-4 py-3 text-sm"
-            >
-              <div>
-                <div className="font-medium text-slate-100">{u.display_name}</div>
-                <div className="font-mono text-xs text-slate-400">{u.email}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="default">{u.role}</Badge>
-                <Badge variant={u.status === "active" ? "success" : "danger"}>
-                  {u.status}
-                </Badge>
-                {u.id !== meQuery.data?.user.id && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      toggleStatusMutation.mutate({
-                        userId: u.id,
-                        status: u.status === "active" ? "suspended" : "active",
-                      })
-                    }
-                    className="rounded border border-[var(--border)] px-2.5 py-1 text-xs text-slate-300 hover:border-slate-500"
-                  >
-                    {u.status === "active" ? "Suspend" : "Activate"}
-                  </button>
-                )}
-              </div>
+  if (!isOwner) {
+    return (
+      <div>
+        <PageHeader
+          title="Users"
+          description="Provision and manage 2–5 trusted accounts. Public registration is disabled."
+        />
+        <StateMessage
+          tone="unavailable"
+          title="Owner access required"
+          description="Only the primary owner_admin account can manage trusted user access."
+        />
+      </div>
+    );
+  }
+
+  const users = usersQuery.data?.items ?? [];
+
+  return (
+    <div>
+      <PageHeader
+        title="Users"
+        description="Provision and manage 2–5 trusted accounts. Public registration is permanently absent."
+        meta={
+          usersQuery.isFetching && !usersQuery.isPending ? (
+            <span>Updating</span>
+          ) : undefined
+        }
+      />
+
+      <Section
+        id="provision-user"
+        title="Provision trusted user"
+        description="Create an account with a temporary password (minimum 12 characters)."
+      >
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label
+                htmlFor="user-email"
+                className="block text-xs font-medium text-ink-2"
+              >
+                Email
+              </label>
+              <input
+                id="user-email"
+                type="email"
+                required
+                placeholder="trader@example.in"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={createMutation.isPending}
+                className="h-9 w-full rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+              />
             </div>
-          ))}
-        </CardContent>
-      </Card>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="user-display-name"
+                className="block text-xs font-medium text-ink-2"
+              >
+                Display name
+              </label>
+              <input
+                id="user-display-name"
+                type="text"
+                required
+                placeholder="Display Name"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                disabled={createMutation.isPending}
+                className="h-9 w-full rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="user-role"
+                className="block text-xs font-medium text-ink-2"
+              >
+                Role
+              </label>
+              <select
+                id="user-role"
+                value={role}
+                onChange={(e) => setRole(e.target.value as Role)}
+                disabled={createMutation.isPending}
+                className="h-9 w-full rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+              >
+                <option value="viewer">Viewer (read-only)</option>
+                <option value="trader">Trader</option>
+                <option value="owner_admin">Owner admin</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="user-password"
+                className="block text-xs font-medium text-ink-2"
+              >
+                Initial password
+              </label>
+              <input
+                id="user-password"
+                type="password"
+                required
+                minLength={12}
+                placeholder="Minimum 12 characters"
+                value={initialPassword}
+                onChange={(e) => setInitialPassword(e.target.value)}
+                disabled={createMutation.isPending}
+                className="h-9 w-full rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+              />
+            </div>
+          </div>
+
+          {formError ? (
+            <p role="alert" className="text-xs text-neg">
+              {formError}
+            </p>
+          ) : null}
+
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={createMutation.isPending}
+              className="min-h-10 sm:min-h-8"
+            >
+              {createMutation.isPending ? "Provisioning..." : "Provision user"}
+            </Button>
+          </div>
+        </form>
+      </Section>
+
+      <Section
+        id="provisioned-accounts"
+        title="Provisioned accounts"
+        description={`${users.length} account${users.length === 1 ? "" : "s"}`}
+      >
+        {usersQuery.isPending ? (
+          <div className="space-y-2">
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+          </div>
+        ) : usersQuery.isError ? (
+          <StateMessage
+            tone="error"
+            title="Unable to load accounts"
+            description={
+              usersQuery.error instanceof ApiClientError
+                ? usersQuery.error.message
+                : "Request failed."
+            }
+            action={
+              <Button size="sm" onClick={() => void usersQuery.refetch()}>
+                Retry
+              </Button>
+            }
+          />
+        ) : users.length === 0 ? (
+          <StateMessage
+            tone="empty"
+            title="No provisioned accounts"
+            description="Provisioned accounts will appear here."
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-line text-xs font-medium text-ink-2">
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    Name
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    Email
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    Role
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    Status
+                  </th>
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    Created
+                  </th>
+                  <th scope="col" className="py-2 text-right font-medium">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {users.map((u) => {
+                  const isSelf = u.id === meQuery.data.user.id;
+                  const isUpdating = pendingUserId === u.id;
+                  return (
+                    <tr key={u.id} className="hover:bg-hover/50">
+                      <td className="py-2.5 pr-4 font-medium text-ink">
+                        {u.display_name}
+                      </td>
+                      <td className="py-2.5 pr-4 font-mono text-xs text-ink-2">
+                        {u.email}
+                      </td>
+                      <td className="py-2.5 pr-4 text-xs text-ink-2">
+                        {humanize(u.role)}
+                      </td>
+                      <td className="py-2.5 pr-4">
+                        <StatusIndicator
+                          tone={u.status === "active" ? "pos" : "neg"}
+                          label={humanize(u.status)}
+                        />
+                      </td>
+                      <td className="py-2.5 pr-4 text-xs tabular-nums text-ink-2">
+                        {formatIstDateTime(u.created_at)}
+                      </td>
+                      <td className="py-2.5 text-right">
+                        {isSelf ? (
+                          <span className="text-xs text-ink-muted">Current</span>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant={u.status === "active" ? "danger" : "secondary"}
+                            disabled={isUpdating}
+                            onClick={() =>
+                              toggleStatusMutation.mutate({
+                                userId: u.id,
+                                status:
+                                  u.status === "active" ? "suspended" : "active",
+                              })
+                            }
+                          >
+                            {isUpdating
+                              ? "Updating..."
+                              : u.status === "active"
+                                ? "Suspend"
+                                : "Activate"}
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
     </div>
   );
 }

@@ -1,215 +1,382 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity,
-  BarChart3,
-  Bell,
-  BookOpen,
-  Bot,
-  FlaskConical,
-  LayoutDashboard,
+  ChevronDown,
+  ChevronRight,
+  Laptop,
   LogIn,
   LogOut,
-  Newspaper,
-  Settings,
-  ShieldCheck,
-  SlidersHorizontal,
-  Users,
-  Wallet,
+  Menu,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Sparkles,
+  Sun,
+  X,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
+import { useState, type ReactNode } from "react";
+import { Button, IconButton } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
+import { StatusIndicator } from "@/components/ui/status-indicator";
+import { useTheme, type Theme } from "@/components/providers/theme-provider";
+import { useWorkspace } from "@/components/providers/workspace-provider";
 import { quantApiClient } from "@/lib/api-client";
-import { cn, formatIstClock } from "@/lib/utils";
+import {
+  INSTRUMENT_ROUTES,
+  resolveNav,
+  visibleNavGroups,
+} from "@/lib/navigation";
+import { authMeQuery, feedStatusQuery, queryKeys } from "@/lib/queries";
+import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Command Center", icon: LayoutDashboard, phase: "Live" },
-  { href: "/market", label: "Market Intelligence", icon: Activity, phase: "Live" },
-  { href: "/news", label: "News Intelligence", icon: Newspaper, phase: "Live" },
-  { href: "/alerts", label: "Smart Alerts", icon: Bell, phase: "Live" },
-  { href: "/agents", label: "AI Research Desk", icon: Bot, phase: "Live" },
-  { href: "/analytics", label: "Options Analytics", icon: BarChart3, phase: "Live" },
-  { href: "/research", label: "Research Lab", icon: FlaskConical, phase: "Live" },
-  { href: "/paper", label: "Paper Desk", icon: Wallet, phase: "Live" },
-  { href: "/journal", label: "Trade Journal", icon: BookOpen, phase: "Live" },
-  { href: "/settings", label: "Profile & Capital", icon: Settings, phase: "Live" },
-  { href: "/system/feed", label: "Feed Health", icon: Activity, phase: "Phase 2" },
-  { href: "/system", label: "System Health", icon: SlidersHorizontal, phase: "Live" },
-  { href: "/system/engineering", label: "Engineering", icon: ShieldCheck, phase: "Live" },
-] as const;
+const CommandPalette = dynamic(
+  () => import("@/components/layout/command-palette").then((m) => m.CommandPalette),
+  { ssr: false },
+);
 
-export function AppShell({ children }: { children: ReactNode }) {
+const AssistantPanel = dynamic(
+  () => import("@/components/layout/assistant-panel").then((m) => m.AssistantPanel),
+  { ssr: false },
+);
+
+function feedTone(quality: string | undefined): "pos" | "warn" | "neg" | "neutral" {
+  if (quality === "valid") return "pos";
+  if (quality === "delayed") return "warn";
+  if (quality === "stale" || quality === "invalid") return "neg";
+  return "neutral";
+}
+
+function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [istTime, setIstTime] = useState<string>("--:--:--");
+  const { theme, setTheme } = useTheme();
+  const { setPaletteOpen, toggleSidebar } = useWorkspace();
+  const meQuery = useQuery(authMeQuery());
+  const currentUser = meQuery.data?.user ?? null;
 
-  const meQuery = useQuery({
-    queryKey: ["auth-me"],
-    queryFn: quantApiClient.getMe,
-    retry: false,
-  });
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const groups = visibleNavGroups(currentUser?.role);
 
-  const feedQuery = useQuery({
-    queryKey: ["market-feed-status"],
-    queryFn: quantApiClient.getFeedStatus,
-    refetchInterval: 15_000,
-    retry: false,
-  });
-
-  useEffect(() => {
-    const update = () => setIstTime(formatIstClock(new Date()));
-    update();
-    const timer = window.setInterval(update, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+  function toggleGroup(id: string) {
+    setCollapsedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
 
   async function handleLogout() {
     try {
       await quantApiClient.logout();
     } finally {
-      queryClient.removeQueries({ queryKey: ["auth-me"] });
+      queryClient.removeQueries({ queryKey: queryKeys.authMe });
       router.push("/login");
     }
   }
 
-  const currentUser = meQuery.data?.user ?? null;
+  const themeOptions: { value: Theme; label: string; icon: typeof Sun }[] = [
+    { value: "light", label: "Light", icon: Sun },
+    { value: "dark", label: "Dark", icon: Moon },
+    { value: "system", label: "System", icon: Laptop },
+  ];
 
   return (
-    <div className="flex min-h-screen bg-[var(--background)] text-[var(--foreground)]">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-[var(--border)] bg-[#0c0f15] md:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--border)] px-5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
-            <ShieldCheck className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="text-sm font-semibold tracking-tight text-slate-100">
-              Quant AI
-            </div>
-            <div className="text-[11px] text-slate-400">
-              Private Research Desk
-            </div>
-          </div>
-        </div>
+    <div className="flex h-full flex-col bg-sidebar text-ink">
+      {/* Workspace header */}
+      <div className="flex h-12 items-center justify-between px-3">
+        <Link
+          href="/"
+          onClick={onNavigate}
+          className="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 hover:bg-hover"
+        >
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-ink text-[11px] font-semibold text-canvas">
+            Q
+          </span>
+          <span className="truncate text-sm font-semibold text-ink">Quant AI</span>
+        </Link>
+        {onNavigate ? (
+          <IconButton label="Close navigation" onClick={onNavigate}>
+            <X className="h-4 w-4" />
+          </IconButton>
+        ) : (
+          <IconButton label="Collapse sidebar" onClick={toggleSidebar}>
+            <PanelLeftClose className="h-4 w-4" />
+          </IconButton>
+        )}
+      </div>
 
-        <nav className="flex-1 space-y-1 p-3" aria-label="Main Navigation">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
+      {/* Global search trigger */}
+      <div className="px-2.5 pb-2">
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate?.();
+            setPaletteOpen(true);
+          }}
+          className="flex w-full items-center justify-between rounded-md border border-line bg-canvas px-2.5 py-1.5 text-xs text-ink-2 transition-colors hover:bg-hover hover:text-ink"
+        >
+          <span className="flex items-center gap-2">
+            <Search aria-hidden="true" className="h-3.5 w-3.5 text-ink-muted" />
+            Search...
+          </span>
+          <kbd className="rounded border border-line px-1 text-[10px] text-ink-muted">Ctrl K</kbd>
+        </button>
+      </div>
+
+      {/* Grouped navigation */}
+      <nav aria-label="Main Navigation" className="flex-1 space-y-3 overflow-y-auto px-2 py-1">
+        {groups.map((group) => {
+          const isCollapsed = Boolean(collapsedGroups[group.id]);
+          const isAdmin = group.id === "administration";
+          return (
+            <div key={group.id}>
+              <button
+                type="button"
+                onClick={() => toggleGroup(group.id)}
+                aria-expanded={!isCollapsed}
+                className="flex w-full items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-ink-muted hover:bg-hover hover:text-ink-2"
+              >
+                {isCollapsed ? (
+                  <ChevronRight aria-hidden="true" className="h-3 w-3" />
+                ) : (
+                  <ChevronDown aria-hidden="true" className="h-3 w-3" />
+                )}
+                <span>{group.label}</span>
+              </button>
+
+              {!isCollapsed ? (
+                <ul className="mt-0.5 space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = pathname === item.href;
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          onClick={onNavigate}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors",
+                            active
+                              ? "bg-selected font-medium text-ink"
+                              : isAdmin
+                                ? "text-ink-muted hover:bg-hover hover:text-ink"
+                                : "text-ink-2 hover:bg-hover hover:text-ink",
+                          )}
+                        >
+                          <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* Footer: theme + account */}
+      <div className="space-y-2 border-t border-line p-2.5">
+        <div
+          role="group"
+          aria-label="Theme preference"
+          className="grid grid-cols-3 gap-1 rounded-md bg-hover p-0.5"
+        >
+          {themeOptions.map((opt) => {
+            const Icon = opt.icon;
+            const active = theme === opt.value;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setTheme(opt.value)}
+                aria-pressed={active}
                 className={cn(
-                  "flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors",
-                  active
-                    ? "bg-sky-500/15 font-medium text-sky-300"
-                    : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-100",
+                  "flex items-center justify-center gap-1 rounded py-1 text-[11px] font-medium transition-colors",
+                  active ? "bg-canvas text-ink shadow-xs" : "text-ink-2 hover:text-ink",
                 )}
               >
-                <span className="flex items-center gap-2.5">
-                  <Icon className="h-4 w-4" />
-                  {item.label}
-                </span>
-                <span className="text-[10px] uppercase tracking-wider text-slate-500">
-                  {item.phase}
-                </span>
-              </Link>
+                <Icon aria-hidden="true" className="h-3 w-3" />
+                <span>{opt.label}</span>
+              </button>
             );
           })}
-
-          {currentUser?.role === "owner_admin" && (
-            <Link
-              href="/settings/users"
-              className={cn(
-                "flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors",
-                pathname === "/settings/users"
-                  ? "bg-sky-500/15 font-medium text-sky-300"
-                  : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-100",
-              )}
-            >
-              <span className="flex items-center gap-2.5">
-                <Users className="h-4 w-4" />
-                User Access
-              </span>
-              <span className="text-[10px] uppercase tracking-wider text-amber-400">
-                Owner
-              </span>
-            </Link>
-          )}
-        </nav>
-
-        <div className="border-t border-[var(--border)] p-4 text-xs text-slate-400">
-          <div className="flex items-center justify-between">
-            <span>Execution Mode</span>
-            <Badge variant="warning">Manual Only</Badge>
-          </div>
-          <p className="mt-2 leading-relaxed text-[11px] text-slate-500">
-            No live order placement. NIFTY &amp; BANKNIFTY intraday CE/PE buying
-            intelligence only.
-          </p>
         </div>
-      </aside>
 
+        {currentUser ? (
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="min-w-0">
+              <div className="truncate text-xs font-medium text-ink">
+                {currentUser.display_name}
+              </div>
+              <div className="truncate text-[11px] text-ink-muted">{currentUser.role}</div>
+            </div>
+            <IconButton label="Sign out" onClick={handleLogout}>
+              <LogOut className="h-3.5 w-3.5" />
+            </IconButton>
+          </div>
+        ) : (
+          <Link
+            href="/login"
+            onClick={onNavigate}
+            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-line-strong bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-hover"
+          >
+            <LogIn className="h-3.5 w-3.5" />
+            Sign in
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const {
+    instrument,
+    setInstrument,
+    sidebarCollapsed,
+    toggleSidebar,
+    mobileNavOpen,
+    setMobileNavOpen,
+    assistantOpen,
+    assistantEverOpened,
+    toggleAssistant,
+  } = useWorkspace();
+
+  const feedQuery = useQuery({
+    ...feedStatusQuery(),
+    enabled: pathname !== "/login",
+  });
+
+  // Standalone minimal authentication layout without workspace sidebar or top bar
+  if (pathname === "/login") {
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-4 py-10 text-ink">
+        {children}
+      </main>
+    );
+  }
+
+  const { group, item } = resolveNav(pathname);
+  const showInstrument = INSTRUMENT_ROUTES.includes(pathname);
+  const feedLabel = feedQuery.data
+    ? `${feedQuery.data.session_phase.replace("_", " ")} · ${feedQuery.data.data_quality}`
+    : "Feed unchecked";
+
+  return (
+    <div className="flex min-h-dvh bg-canvas text-ink">
+      {/* Desktop collapsible sidebar */}
+      {!sidebarCollapsed ? (
+        <aside
+          aria-label="Workspace sidebar"
+          className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r border-line md:block"
+        >
+          <SidebarContent />
+        </aside>
+      ) : null}
+
+      {/* Mobile navigation drawer */}
+      <Modal
+        open={mobileNavOpen}
+        onClose={() => setMobileNavOpen(false)}
+        label="Navigation menu"
+        side="left"
+      >
+        <SidebarContent onNavigate={() => setMobileNavOpen(false)} />
+      </Modal>
+
+      {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-[var(--border)] bg-[#0c0f15]/80 px-6 backdrop-blur">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
-              NSE F&amp;O Scope
-            </span>
-            <Badge variant="default">NIFTY</Badge>
-            <Badge variant="default">BANKNIFTY</Badge>
+        <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-line bg-canvas/95 px-4 backdrop-blur-xs">
+          {/* Left: sidebar toggle + breadcrumbs */}
+          <div className="flex min-w-0 items-center gap-2">
+            <IconButton
+              label="Open navigation menu"
+              onClick={() => setMobileNavOpen(true)}
+              className="md:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </IconButton>
+
+            {sidebarCollapsed ? (
+              <IconButton
+                label="Expand sidebar"
+                onClick={toggleSidebar}
+                className="hidden md:inline-flex"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </IconButton>
+            ) : null}
+
+            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs">
+              {group ? (
+                <>
+                  <span className="hidden truncate text-ink-muted sm:inline">{group.label}</span>
+                  <span aria-hidden="true" className="hidden text-ink-muted sm:inline">
+                    /
+                  </span>
+                </>
+              ) : null}
+              <span className="truncate font-medium text-ink">{item?.label ?? "Workspace"}</span>
+            </nav>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Link href="/system/feed">
-              <Badge
-                variant={
-                  feedQuery.data?.data_quality === "valid"
-                    ? "success"
-                    : feedQuery.data?.data_quality === "delayed"
-                      ? "warning"
-                      : "neutral"
-                }
+          {/* Right: instrument selector, feed status, AI assistant toggle */}
+          <div className="flex shrink-0 items-center gap-2">
+            {showInstrument ? (
+              <div
+                role="group"
+                aria-label="Active instrument"
+                className="flex items-center rounded-md border border-line bg-surface p-0.5 text-xs"
               >
-                Data:{" "}
-                {feedQuery.data
-                  ? `${feedQuery.data.data_quality} (${feedQuery.data.feed_status})`
-                  : "unchecked"}
-              </Badge>
-            </Link>
-            <div className="rounded-md border border-[var(--border)] bg-[var(--card)] px-3 py-1 font-mono text-xs text-slate-200">
-              IST {istTime}
-            </div>
-            {currentUser ? (
-              <div className="flex items-center gap-2">
-                <Badge variant="success">{currentUser.role}</Badge>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-xs text-slate-300 hover:border-slate-600 hover:text-white"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Sign out
-                </button>
+                {(["NIFTY", "BANKNIFTY"] as const).map((sym) => (
+                  <button
+                    key={sym}
+                    type="button"
+                    aria-pressed={instrument === sym}
+                    onClick={() => setInstrument(sym)}
+                    className={cn(
+                      "rounded px-2 py-0.5 font-medium transition-colors",
+                      instrument === sym ? "bg-canvas text-ink shadow-xs" : "text-ink-2 hover:text-ink",
+                    )}
+                  >
+                    {sym}
+                  </button>
+                ))}
               </div>
-            ) : (
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-1.5 rounded-md border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-300 hover:bg-sky-500/20"
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                Sign in
-              </Link>
-            )}
+            ) : null}
+
+            <Link
+              href="/system/feed"
+              className="hidden rounded-md px-2 py-1 hover:bg-hover sm:inline-flex"
+            >
+              <StatusIndicator tone={feedTone(feedQuery.data?.data_quality)} label={feedLabel} />
+            </Link>
+
+            <Button
+              size="sm"
+              variant={assistantOpen ? "secondary" : "ghost"}
+              onClick={toggleAssistant}
+              aria-expanded={assistantOpen}
+            >
+              <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-accent-text" />
+              <span className="hidden sm:inline">Assistant</span>
+            </Button>
           </div>
         </header>
 
-        <main className="flex-1 p-6">{children}</main>
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-8">{children}</main>
       </div>
+
+      {/* Collapsible right-side AI assistant (lazy-loaded once opened) */}
+      {assistantEverOpened ? <AssistantPanel /> : null}
+
+      <CommandPalette />
     </div>
   );
 }

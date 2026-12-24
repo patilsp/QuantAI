@@ -3,15 +3,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { ApiClientError, quantApiClient } from "@/lib/api-client";
+import { queryKeys } from "@/lib/queries";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -27,8 +21,8 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await quantApiClient.login({ email, password });
-      await queryClient.invalidateQueries({ queryKey: ["auth-me"] });
-      router.push("/settings");
+      await queryClient.invalidateQueries({ queryKey: queryKeys.authMe });
+      router.push("/");
     } catch (err) {
       if (err instanceof ApiClientError) {
         setError(err.message);
@@ -41,75 +35,71 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto mt-10 max-w-md">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg">Private Access Sign-In</CardTitle>
-            <Badge variant="warning">Owner Provisioned</Badge>
+    <div className="w-full max-w-sm space-y-6">
+      <div className="space-y-1.5">
+        <div className="flex items-center gap-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded bg-ink text-xs font-semibold text-canvas">
+            Q
+          </span>
+          <span className="text-sm font-semibold text-ink">Quant AI</span>
+        </div>
+        <h1 className="pt-2 text-2xl font-semibold tracking-tight text-ink">
+          Private Access Sign-In
+        </h1>
+        <p className="text-sm text-ink-2">
+          Quant AI is a private research desk. Public registration is disabled.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <label htmlFor="email" className="block text-xs font-medium text-ink-2">
+            Email
+          </label>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+            placeholder="owner@example.in"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="password" className="block text-xs font-medium text-ink-2">
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+          />
+        </div>
+
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-md border border-neg/40 bg-neg/10 px-3 py-2 text-xs text-neg"
+          >
+            {error}
           </div>
-          <CardDescription>
-            Quant AI is a private research desk. Public registration is disabled.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="email"
-                className="block text-xs font-medium text-slate-300"
-              >
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-md border border-[var(--border)] bg-[#0c0f15] px-3 py-2 text-sm text-slate-100 focus:border-sky-500 focus:outline-none"
-                placeholder="owner@example.in"
-              />
-            </div>
+        ) : null}
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="password"
-                className="block text-xs font-medium text-slate-300"
-              >
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-md border border-[var(--border)] bg-[#0c0f15] px-3 py-2 text-sm text-slate-100 focus:border-sky-500 focus:outline-none"
-              />
-            </div>
+        <Button type="submit" variant="primary" disabled={submitting} className="w-full h-9">
+          {submitting ? "Signing in..." : "Sign in"}
+        </Button>
+      </form>
 
-            {error && (
-              <div
-                role="alert"
-                className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
-              >
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded-md bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 transition-colors hover:bg-sky-400 disabled:opacity-50"
-            >
-              {submitting ? "Signing in..." : "Sign in"}
-            </button>
-          </form>
-        </CardContent>
-      </Card>
+      <p className="text-xs text-ink-muted">
+        Owner-provisioned access only. Manual execution — no live order placement.
+      </p>
     </div>
   );
 }
