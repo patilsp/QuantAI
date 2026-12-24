@@ -11,6 +11,7 @@ import {
   AssessmentListResponseSchema,
   BuyCandidatesResponseSchema,
   DatasetListResponseSchema,
+  DhanSyncResponseSchema,
   DhanTokenStatusResponseSchema,
   EngineeringTaskListResponseSchema,
   EngineeringTaskViewSchema,
@@ -59,6 +60,8 @@ import {
   type BuyCandidatesResponse,
   type CreateExperimentRequest,
   type DatasetListResponse,
+  type DhanSyncRequest,
+  type DhanSyncResponse,
   type DhanTokenStatusResponse,
   type DhanTokenStoreRequest,
   type EngineeringTaskListResponse,
@@ -231,6 +234,18 @@ export const quantApiClient = {
     fetchJson("/api/v1/admin/dhan/token", DhanTokenStatusResponseSchema, {
       method: "POST",
       body: payload,
+    }),
+
+  triggerDhanSync: (
+    payload: Partial<DhanSyncRequest> = {},
+  ): Promise<DhanSyncResponse> =>
+    fetchJson("/api/v1/admin/dhan/sync", DhanSyncResponseSchema, {
+      method: "POST",
+      body: {
+        sync_instruments: payload.sync_instruments ?? true,
+        sync_candles: payload.sync_candles ?? true,
+        lookback_days: payload.lookback_days ?? 3,
+      },
     }),
 
   getMarketOverview: (): Promise<MarketOverviewResponse> =>

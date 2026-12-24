@@ -22,6 +22,22 @@ export const DhanTokenStatusResponseSchema = z.object({
 });
 export type DhanTokenStatusResponse = z.infer<typeof DhanTokenStatusResponseSchema>;
 
+export const DhanSyncRequestSchema = z.object({
+  sync_instruments: z.boolean().default(true),
+  sync_candles: z.boolean().default(true),
+  lookback_days: z.number().int().min(1).max(30).default(3),
+});
+export type DhanSyncRequest = z.infer<typeof DhanSyncRequestSchema>;
+
+export const DhanSyncResponseSchema = z.object({
+  instruments_parsed: z.number().int(),
+  instruments_inserted: z.number().int(),
+  candles_synced: z.number().int(),
+  candles_skipped_reason: z.string().nullable().optional(),
+  synced_at_utc: z.string(),
+});
+export type DhanSyncResponse = z.infer<typeof DhanSyncResponseSchema>;
+
 export const FeedStatusResponseSchema = z.object({
   feed_status: FeedStatusSchema,
   data_quality: DataQualitySchema,

@@ -23,6 +23,20 @@ class DhanTokenStatusResponse(BaseModel):
     is_expired: bool
 
 
+class DhanSyncRequest(BaseModel):
+    sync_instruments: bool = True
+    sync_candles: bool = True
+    lookback_days: int = Field(default=3, ge=1, le=30)
+
+
+class DhanSyncResponse(BaseModel):
+    instruments_parsed: int
+    instruments_inserted: int
+    candles_synced: int
+    candles_skipped_reason: str | None = None
+    synced_at_utc: datetime
+
+
 class FeedStatusResponse(BaseModel):
     feed_status: FeedStatus
     data_quality: DataQuality

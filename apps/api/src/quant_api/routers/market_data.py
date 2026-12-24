@@ -22,6 +22,8 @@ from quant_api.errors import AppError
 from quant_api.schemas.market_data import (
     CandleItem,
     CandleListResponse,
+    DhanSyncRequest,
+    DhanSyncResponse,
     DhanTokenStatusResponse,
     DhanTokenStoreRequest,
     FeedStatusResponse,
@@ -31,6 +33,7 @@ from quant_api.schemas.market_data import (
 from quant_api.services.market_data import (
     get_feed_health_snapshot,
     get_latest_dhan_token_expiry,
+    run_on_demand_dhan_sync,
     store_dhan_credentials,
 )
 from quant_core.clock import MarketClock, get_nse_session_phase
@@ -219,4 +222,51 @@ async def upsert_dhan_token(
         configured=True,
         expires_at_utc=expires_at,
         is_expired=False,
+    )
+
+
+@router.post("/admin/dhan/sync", response_model=DhanSyncResponse)
+async def trigger_dhan_sync(
+    payload: DhanSyncRequest,
+    request: Request,
+    owner: User = Depends(_require_owner),
+    db: AsyncSession = Depends(get_db_session),
+) -> DhanSyncResponse:
+    """Owner-only on-demand read-only sync of DhanHQ scrip master and index candles."""
+    verify_same_origin(request)
+    settings: Settings = request.app.state.settings
+    clock: MarketClock = request.app.state.clock
+    request_id = str(getattr(request.state, "request_id", ""))
+
+    cipher = VaultCipher(settings.quant_vault_master_key.get_secret_value())
+    parsed, inserted, candles_synced, skipped_reason, synced_at = await run_on_demand_dhan_sync(
+        db=db,
+        cipher=cipher,
+        clock=clock,
+        user_id=owner.id,
+        sync_instruments=payload.sync_instruments,
+        sync_candles=payload.sync_candles,
+        lookback_days=payload.lookback_days,
+    )
+    await record_audit_event(
+        db=db,
+        clock=clock,
+        event_type="admin.dhan_sync_triggered",
+        actor_user_id=owner.id,
+        request_id=request_id,
+        payload={
+            "instruments_parsed": parsed,
+            "instruments_inserted": inserted,
+            "candles_synced": candles_synced,
+            "candles_skipped_reason": skipped_reason,
+        },
+        source="quant_api.market_data",
+    )
+
+    return DhanSyncResponse(
+        instruments_parsed=parsed,
+        instruments_inserted=inserted,
+        candles_synced=candles_synced,
+        candles_skipped_reason=skipped_reason,
+        synced_at_utc=synced_at,
     )

@@ -8,8 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from broker_dhan.auth import DhanCredentials
-from broker_dhan.historical import NormalizedCandle
-from broker_dhan.instrument_master import ParsedInstrument
+from broker_dhan.historical import DhanHistoricalClient, NormalizedCandle
+from broker_dhan.instrument_master import (
+    ParsedInstrument,
+    fetch_dhan_scrip_master_csv,
+    parse_dhan_scrip_master_csv,
+)
 from quant_api.auth.crypto import VaultCipher
 from quant_api.db.models import (
     FeedHealthEvent,
@@ -17,7 +21,7 @@ from quant_api.db.models import (
     MarketCandle,
     UserCredentialVault,
 )
-from quant_core.clock import MarketClock, get_nse_session_phase
+from quant_core.clock import MarketClock, get_nse_session_phase, to_ist
 from quant_core.data_quality import evaluate_data_quality
 from quant_core.enums import DataQuality, FeedStatus
 
@@ -238,3 +242,105 @@ async def get_feed_health_snapshot(
         session_phase=get_nse_session_phase(now_utc),
     )
     return feed_status, quality, latest.clock_skew_ms, latest.reconnect_count, occurred
+
+
+async def run_on_demand_dhan_sync(
+    *,
+    db: AsyncSession,
+    cipher: VaultCipher,
+    clock: MarketClock,
+    user_id: UUID,
+    sync_instruments: bool = True,
+    sync_candles: bool = True,
+    lookback_days: int = 3,
+) -> tuple[int, int, int, str | None, datetime]:
+    """Run an on-demand read-only DhanHQ sync (scrip master + optional 5m index candles).
+
+    Works on single-container / free-tier deployments without a dedicated WebSocket worker.
+    Never fabricates data: if the DhanHQ token is missing or expired, candle sync is skipped
+    with an explicit reason while public scrip-master sync still completes.
+    """
+    now_utc = clock.now_utc()
+    today_ist = to_ist(now_utc).date()
+
+    instruments_parsed = 0
+    instruments_inserted = 0
+    if sync_instruments:
+        csv_text = await fetch_dhan_scrip_master_csv()
+        parsed = parse_dhan_scrip_master_csv(csv_text)
+        instruments_parsed = len(parsed)
+        instruments_inserted = await sync_instruments_to_db(
+            db=db, instruments=parsed, valid_from=today_ist
+        )
+
+    candles_synced = 0
+    candles_skipped_reason: str | None = None
+    if sync_candles:
+        creds = await load_dhan_credentials(db=db, cipher=cipher, user_id=user_id)
+        if creds is None:
+            candles_skipped_reason = "dhan_token_not_configured"
+        elif creds.expires_at_utc is not None and now_utc >= creds.expires_at_utc:
+            candles_skipped_reason = "dhan_token_expired"
+        else:
+            index_rows = list(
+                (
+                    await db.execute(
+                        select(InstrumentMaster)
+                        .where(InstrumentMaster.segment == "IDX_I")
+                        .order_by(InstrumentMaster.valid_from.desc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            seen_underlyings: set[str] = set()
+            latest_indices: list[InstrumentMaster] = []
+            for row in index_rows:
+                if row.underlying not in seen_underlyings:
+                    seen_underlyings.add(row.underlying)
+                    latest_indices.append(row)
+
+            if not latest_indices:
+                candles_skipped_reason = "no_index_instruments_synced"
+            else:
+                from_ist = (today_ist - timedelta(days=lookback_days)).isoformat()
+                to_ist_str = today_ist.isoformat()
+                hist_client = DhanHistoricalClient(credentials=creds)
+                for idx_inst in latest_indices:
+                    _, bars = await hist_client.fetch_intraday(
+                        security_id=idx_inst.security_id,
+                        exchange_segment=idx_inst.segment,
+                        instrument=idx_inst.instrument_type,
+                        interval="5",
+                        from_date=from_ist,
+                        to_date=to_ist_str,
+                        received_ts=now_utc,
+                        include_oi=False,
+                    )
+                    candles_synced += await upsert_candles_to_db(
+                        db=db, instrument_id=idx_inst.id, candles=bars
+                    )
+
+                if candles_synced > 0:
+                    db.add(
+                        FeedHealthEvent(
+                            feed_status=FeedStatus.CONNECTED.value,
+                            data_quality=DataQuality.VALID.value,
+                            clock_skew_ms=0,
+                            reconnect_count=0,
+                            details_json={
+                                "mode": "on_demand_rest_sync",
+                                "candles_synced": candles_synced,
+                            },
+                            occurred_at=now_utc,
+                        )
+                    )
+                    await db.flush()
+
+    return (
+        instruments_parsed,
+        instruments_inserted,
+        candles_synced,
+        candles_skipped_reason,
+        now_utc,
+    )

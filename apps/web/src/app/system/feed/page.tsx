@@ -70,6 +70,27 @@ export default function FeedHealthPage() {
     },
   });
 
+  const syncMutation = useMutation({
+    mutationFn: () => quantApiClient.triggerDhanSync({}),
+    onSuccess: async (res) => {
+      const note = res.candles_skipped_reason
+        ? ` (candles skipped: ${humanize(res.candles_skipped_reason)})`
+        : `, ${res.candles_synced} candles synced`;
+      notify(
+        `Sync complete: ${res.instruments_inserted} new instruments (${res.instruments_parsed} parsed)${note}.`,
+        "success",
+      );
+      await queryClient.invalidateQueries({ queryKey: queryKeys.feedStatus });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.marketOverview });
+    },
+    onError: (err) => {
+      notify(
+        err instanceof ApiClientError ? err.message : "On-demand sync failed.",
+        "error",
+      );
+    },
+  });
+
   function handleSaveToken(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
@@ -110,13 +131,25 @@ export default function FeedHealthPage() {
           ) : undefined
         }
         actions={
-          <Button
-            size="sm"
-            onClick={() => void feedQuery.refetch()}
-            disabled={feedQuery.isFetching}
-          >
-            Refresh
-          </Button>
+          <>
+            {isOwner ? (
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => syncMutation.mutate()}
+                disabled={syncMutation.isPending}
+              >
+                {syncMutation.isPending ? "Syncing..." : "Sync now"}
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              onClick={() => void feedQuery.refetch()}
+              disabled={feedQuery.isFetching}
+            >
+              Refresh
+            </Button>
+          </>
         }
       />
 
