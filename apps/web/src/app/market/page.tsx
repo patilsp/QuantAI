@@ -11,6 +11,7 @@ import {
   useWorkspace,
   type WorkspaceInstrument,
 } from "@/components/providers/workspace-provider";
+import { IntradayRangeBar } from "@/components/market/intraday-range-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Section } from "@/components/ui/page-header";
@@ -295,6 +296,10 @@ export default function MarketIntelligencePage() {
               {formatSignedPercent(focused.day_change_pct)}
             </div>
           </div>
+        </div>
+
+        <div className="mt-4">
+          <IntradayRangeBar data={focused} />
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 lg:grid-cols-6">
