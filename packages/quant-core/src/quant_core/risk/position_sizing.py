@@ -18,9 +18,7 @@ def compute_max_buy_quantity(
     if entry_price <= Decimal("0") or lot_size <= 0:
         return 0
 
-    max_deploy_inr = (
-        limits.allocated_capital_inr * limits.max_deployment_pct
-    ) / Decimal("100")
+    max_deploy_inr = (limits.allocated_capital_inr * limits.max_deployment_pct) / Decimal("100")
     max_qty_by_deploy = int(max_deploy_inr // entry_price)
 
     if stop_loss_price is not None and stop_loss_price < entry_price:

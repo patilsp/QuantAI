@@ -6,7 +6,6 @@ from typing import Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
-from quant_core.enums import Role
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quant_api.auth.dependencies import (
@@ -27,6 +26,7 @@ from quant_api.services.journal import (
     list_journal_entries,
     update_journal_entry,
 )
+from quant_core.enums import Role
 
 router = APIRouter(prefix="/journal", tags=["journal"])
 

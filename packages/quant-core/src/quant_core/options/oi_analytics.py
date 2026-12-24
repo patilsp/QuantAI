@@ -45,9 +45,7 @@ class ChainAnalyticsSummary:
     total_put_oi: int | None
 
 
-def compute_atm_strike(
-    spot_price: Decimal | None, strikes: Sequence[Decimal]
-) -> Decimal | None:
+def compute_atm_strike(spot_price: Decimal | None, strikes: Sequence[Decimal]) -> Decimal | None:
     if spot_price is None or spot_price <= Decimal("0") or not strikes:
         return None
     unique_strikes = sorted(set(strikes))
@@ -125,9 +123,7 @@ def compute_chain_analytics(
     pe_vol_vals = [q.volume for q in quotes if q.option_type == "PE" and q.volume is not None]
     pcr_volume: Decimal | None = None
     if ce_vol_vals and pe_vol_vals and sum(ce_vol_vals) > 0:
-        pcr_volume = (Decimal(sum(pe_vol_vals)) / Decimal(sum(ce_vol_vals))).quantize(
-            _RATIO_QUANT
-        )
+        pcr_volume = (Decimal(sum(pe_vol_vals)) / Decimal(sum(ce_vol_vals))).quantize(_RATIO_QUANT)
 
     ce_with_oi = [q for q in quotes if q.option_type == "CE" and q.oi is not None and q.oi > 0]
     pe_with_oi = [q for q in quotes if q.option_type == "PE" and q.oi is not None and q.oi > 0]
@@ -145,12 +141,17 @@ def compute_chain_analytics(
             (q.ltp for q in quotes if q.strike_price == atm_strike and q.option_type == "PE"),
             None,
         )
-        if atm_ce is not None and atm_pe is not None and atm_ce > Decimal("0") and atm_pe > Decimal("0"):
+        if (
+            atm_ce is not None
+            and atm_pe is not None
+            and atm_ce > Decimal("0")
+            and atm_pe > Decimal("0")
+        ):
             atm_straddle = (atm_ce + atm_pe).quantize(_PRICE_QUANT)
             if spot_price is not None and spot_price > Decimal("0"):
-                implied_move_pct = (
-                    (atm_straddle / spot_price) * Decimal("100")
-                ).quantize(_RATIO_QUANT)
+                implied_move_pct = ((atm_straddle / spot_price) * Decimal("100")).quantize(
+                    _RATIO_QUANT
+                )
 
     return ChainAnalyticsSummary(
         atm_strike=atm_strike,

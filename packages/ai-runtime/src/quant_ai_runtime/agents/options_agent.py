@@ -53,9 +53,9 @@ class OptionsAnalystAgent:
         except ValueError:
             data_quality = AgentDataQuality.UNAVAILABLE
 
-        if (
-            not options_data.get("available")
-            or data_quality in (AgentDataQuality.STALE, AgentDataQuality.UNAVAILABLE)
+        if not options_data.get("available") or data_quality in (
+            AgentDataQuality.STALE,
+            AgentDataQuality.UNAVAILABLE,
         ):
             return (
                 [
@@ -80,7 +80,7 @@ class OptionsAnalystAgent:
             )
 
         pcr_raw = options_data.get("pcr_oi")
-        pcr = float(pcr_raw) if isinstance(pcr_raw, (int, float)) else None
+        pcr = float(pcr_raw) if isinstance(pcr_raw, int | float) else None
         if pcr is not None and pcr >= 1.15:
             verdict = AssessmentVerdict.BULLISH
             confidence = ConfidenceBand.MEDIUM
@@ -118,11 +118,9 @@ class OptionsAnalystAgent:
             try:
                 parsed = json.loads(completion.text)
                 verdict = AssessmentVerdict(str(parsed.get("verdict", verdict.value)))
-                confidence = ConfidenceBand(
-                    str(parsed.get("confidence_band", confidence.value))
-                )
+                confidence = ConfidenceBand(str(parsed.get("confidence_band", confidence.value)))
                 summary = str(parsed.get("summary", summary)).strip()[:1800] or summary
-            except Exception:
+            except Exception:  # noqa: S110
                 pass
 
         return (

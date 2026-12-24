@@ -2,9 +2,7 @@
 
 from quant_core.enums import Instrument
 
-TRADEABLE_INSTRUMENTS: frozenset[Instrument] = frozenset(
-    {Instrument.NIFTY, Instrument.BANKNIFTY}
-)
+TRADEABLE_INSTRUMENTS: frozenset[Instrument] = frozenset({Instrument.NIFTY, Instrument.BANKNIFTY})
 CONTEXT_ONLY_INSTRUMENTS: frozenset[Instrument] = frozenset({Instrument.INDIAVIX})
 
 
@@ -14,9 +12,7 @@ class UnsupportedInstrumentError(ValueError):
     code: str = "UNSUPPORTED_INSTRUMENT"
 
     def __init__(self, symbol: str) -> None:
-        super().__init__(
-            f"Instrument '{symbol}' is not tradeable. Allowed: NIFTY, BANKNIFTY."
-        )
+        super().__init__(f"Instrument '{symbol}' is not tradeable. Allowed: NIFTY, BANKNIFTY.")
         self.symbol = symbol
 
 

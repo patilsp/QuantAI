@@ -22,9 +22,9 @@ test-api:
 	pytest
 
 lint-api:
-	ruff check apps/api packages/quant-core
-	ruff format --check apps/api packages/quant-core
-	mypy --strict apps/api/src packages/quant-core/src
+	ruff check apps/api packages/quant-core packages/broker-dhan packages/ai-runtime workers
+	ruff format --check apps/api packages/quant-core packages/broker-dhan packages/ai-runtime workers
+	mypy --strict apps/api/src packages/quant-core/src packages/broker-dhan/src packages/ai-runtime/src
 
 test-web:
 	pnpm test

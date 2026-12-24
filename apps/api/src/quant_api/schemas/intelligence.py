@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel
+
 from quant_core.enums import DataQuality, Instrument, SessionPhase
 
 

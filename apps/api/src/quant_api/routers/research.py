@@ -6,8 +6,6 @@ from typing import Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
-from quant_core.enums import Role
-from quant_core.research import build_default_strategy_registry
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,6 +32,8 @@ from quant_api.services.research import (
     create_and_optionally_run_experiment,
     list_user_experiments,
 )
+from quant_core.enums import Role
+from quant_core.research import build_default_strategy_registry
 
 router = APIRouter(prefix="/research", tags=["research"])
 
@@ -103,8 +103,10 @@ async def list_datasets(
     db: AsyncSession = Depends(get_db_session),
 ) -> DatasetListResponse:
     rows = (
-        await db.execute(select(ResearchDataset).order_by(desc(ResearchDataset.created_at)))
-    ).scalars().all()
+        (await db.execute(select(ResearchDataset).order_by(desc(ResearchDataset.created_at))))
+        .scalars()
+        .all()
+    )
     return DatasetListResponse(
         datasets=[
             ResearchDatasetView(
@@ -183,12 +185,16 @@ async def get_experiment(
         )
 
     trades = (
-        await db.execute(
-            select(BacktestTrade)
-            .where(BacktestTrade.experiment_id == exp.id)
-            .order_by(BacktestTrade.entry_ts)
+        (
+            await db.execute(
+                select(BacktestTrade)
+                .where(BacktestTrade.experiment_id == exp.id)
+                .order_by(BacktestTrade.entry_ts)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return ExperimentDetailResponse(
         experiment=_to_exp_view(exp),
         trades=[_to_trade_view(t) for t in trades],

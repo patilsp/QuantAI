@@ -1,8 +1,6 @@
 """Per-user profile and configurable INR capital endpoints."""
 
 from fastapi import APIRouter, Depends, Request
-from quant_core.clock import MarketClock
-from quant_core.enums import Role
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quant_api.auth.dependencies import (
@@ -16,6 +14,8 @@ from quant_api.config import Settings
 from quant_api.db.models import User
 from quant_api.routers.auth import ensure_user_profile
 from quant_api.schemas.auth import ProfileSummary, ProfileUpdateRequest
+from quant_core.clock import MarketClock
+from quant_core.enums import Role
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 

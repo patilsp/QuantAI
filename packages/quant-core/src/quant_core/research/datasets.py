@@ -59,7 +59,8 @@ def verify_dataset_manifest(*, parquet_path: Path, expected_sha256: str) -> None
     actual = compute_file_sha256(parquet_path)
     if actual.lower() != expected_sha256.strip().lower():
         raise DatasetIntegrityError(
-            f"Manifest SHA-256 mismatch for '{parquet_path}': expected {expected_sha256}, got {actual}."
+            f"Manifest SHA-256 mismatch for '{parquet_path}': "
+            f"expected {expected_sha256}, got {actual}."
         )
 
 
@@ -71,7 +72,7 @@ def load_causal_option_bars(
     to_utc: datetime | None = None,
     max_gap_minutes: int | None = None,
 ) -> list[OptionBar]:
-    """Load option bars lazily via Polars, verify manifest/range, and sort strictly by exchange_ts."""
+    """Load option bars via Polars, verify manifest/range, and sort by exchange_ts."""
     if not parquet_path.exists():
         raise DatasetGapError(f"Historical Parquet dataset missing at '{parquet_path}'.")
     if expected_sha256 is not None:
@@ -111,17 +112,24 @@ def load_causal_option_bars(
             )
         )
 
-    if from_utc is not None and bars[0].exchange_ts > from_utc:
-        # Only enforce boundary gap if gap exceeds 1 day
-        if (bars[0].exchange_ts - from_utc).total_seconds() > 86400:
-            raise DatasetGapError(
-                f"Dataset starts at {bars[0].exchange_ts.isoformat()}, after requested {from_utc.isoformat()}."
-            )
-    if to_utc is not None and bars[-1].exchange_ts < to_utc:
-        if (to_utc - bars[-1].exchange_ts).total_seconds() > 86400:
-            raise DatasetGapError(
-                f"Dataset ends at {bars[-1].exchange_ts.isoformat()}, before requested {to_utc.isoformat()}."
-            )
+    if (
+        from_utc is not None
+        and bars[0].exchange_ts > from_utc
+        and (bars[0].exchange_ts - from_utc).total_seconds() > 86400
+    ):
+        raise DatasetGapError(
+            f"Dataset starts at {bars[0].exchange_ts.isoformat()}, "
+            f"after requested {from_utc.isoformat()}."
+        )
+    if (
+        to_utc is not None
+        and bars[-1].exchange_ts < to_utc
+        and (to_utc - bars[-1].exchange_ts).total_seconds() > 86400
+    ):
+        raise DatasetGapError(
+            f"Dataset ends at {bars[-1].exchange_ts.isoformat()}, "
+            f"before requested {to_utc.isoformat()}."
+        )
 
     if max_gap_minutes is not None:
         for prev, curr in zip(bars, bars[1:], strict=False):
@@ -130,6 +138,7 @@ def load_causal_option_bars(
                 if gap_min > max_gap_minutes:
                     raise DatasetGapError(
                         f"Intraday bar gap of {gap_min:.1f}m exceeds cap ({max_gap_minutes}m) "
-                        f"between {prev.exchange_ts.isoformat()} and {curr.exchange_ts.isoformat()}."
+                        f"between {prev.exchange_ts.isoformat()} "
+                        f"and {curr.exchange_ts.isoformat()}."
                     )
     return bars

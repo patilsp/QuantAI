@@ -23,7 +23,8 @@ from quant_ai_runtime.tool_registry import ToolRegistry
 
 _SYSTEM_PROMPT = (
     "You are the Chief Market Analyst for Quant AI. "
-    "Synthesize deterministic technical, news, and options inputs into a concise advisory briefing. "
+    "Synthesize deterministic technical, news, and options inputs into a concise advisory briefing."
+    " "
     "Never issue buy/sell commands or fabricate missing prices. "
     "Return JSON with keys: verdict (bullish|bearish|neutral|no_signal|insufficient_data), "
     "confidence_band (low|medium|high|none), summary."
@@ -142,11 +143,9 @@ class ChiefMarketAnalystAgent:
             try:
                 parsed = json.loads(completion.text)
                 verdict = AssessmentVerdict(str(parsed.get("verdict", verdict.value)))
-                confidence = ConfidenceBand(
-                    str(parsed.get("confidence_band", confidence.value))
-                )
+                confidence = ConfidenceBand(str(parsed.get("confidence_band", confidence.value)))
                 summary = str(parsed.get("summary", summary)).strip()[:1800] or summary
-            except Exception:
+            except Exception:  # noqa: S110
                 pass
 
         proposals: list[ApprovalProposalDraft] = []
@@ -157,7 +156,9 @@ class ChiefMarketAnalystAgent:
                     payload_json={
                         "instrument": instrument,
                         "suggested_direction": verdict.value,
-                        "rationale": f"Monitor {instrument} VWAP/structure continuation ({mtf_bias}).",
+                        "rationale": (
+                            f"Monitor {instrument} VWAP/structure continuation ({mtf_bias})."
+                        ),
                         "requires_human_approval": True,
                     },
                 )

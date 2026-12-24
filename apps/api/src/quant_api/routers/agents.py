@@ -5,11 +5,10 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
-from quant_ai_runtime.runtime import AgentName
-from quant_core.enums import Role
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from quant_ai_runtime.runtime import AgentName
 from quant_api.auth.dependencies import (
     get_db_session,
     require_authenticated,
@@ -36,6 +35,7 @@ from quant_api.services.agents import (
     decide_approval_request,
     get_observability_summary,
 )
+from quant_core.enums import Role
 
 router = APIRouter(prefix="/agents", tags=["agents"])
 
@@ -127,8 +127,10 @@ async def list_agent_runs(
 ) -> AgentRunListResponse:
     settings: Settings = request.app.state.settings
     rows = (
-        await db.execute(select(AgentRun).order_by(desc(AgentRun.started_at)).limit(limit))
-    ).scalars().all()
+        (await db.execute(select(AgentRun).order_by(desc(AgentRun.started_at)).limit(limit)))
+        .scalars()
+        .all()
+    )
     obs = await get_observability_summary(db, user_id=current_user.id, settings=settings)
     return AgentRunListResponse(
         runs=[_to_run_view(r) for r in rows],
@@ -155,19 +157,27 @@ async def get_agent_run(
         raise AppError(status_code=404, code="AGENT_RUN_NOT_FOUND", message="Agent run not found.")
 
     assessments = (
-        await db.execute(
-            select(MarketAssessment)
-            .where(MarketAssessment.agent_run_id == run_id)
-            .order_by(desc(MarketAssessment.created_at))
+        (
+            await db.execute(
+                select(MarketAssessment)
+                .where(MarketAssessment.agent_run_id == run_id)
+                .order_by(desc(MarketAssessment.created_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     approvals = (
-        await db.execute(
-            select(AgentApprovalRequest)
-            .where(AgentApprovalRequest.agent_run_id == run_id)
-            .order_by(desc(AgentApprovalRequest.created_at))
+        (
+            await db.execute(
+                select(AgentApprovalRequest)
+                .where(AgentApprovalRequest.agent_run_id == run_id)
+                .order_by(desc(AgentApprovalRequest.created_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     return AgentRunDetailView(
         run=_to_run_view(run_row),
@@ -195,8 +205,10 @@ async def list_assessments(
             stmt = stmt.where(MarketAssessment.created_at < cursor_row.created_at)
 
     rows = (
-        await db.execute(stmt.order_by(desc(MarketAssessment.created_at)).limit(limit + 1))
-    ).scalars().all()
+        (await db.execute(stmt.order_by(desc(MarketAssessment.created_at)).limit(limit + 1)))
+        .scalars()
+        .all()
+    )
     has_more = len(rows) > limit
     page_rows = rows[:limit]
     next_cursor = str(page_rows[-1].id) if has_more and page_rows else None
@@ -217,8 +229,10 @@ async def list_approvals(
     if status_filter:
         stmt = stmt.where(AgentApprovalRequest.status == status_filter)
     rows = (
-        await db.execute(stmt.order_by(desc(AgentApprovalRequest.created_at)).limit(limit))
-    ).scalars().all()
+        (await db.execute(stmt.order_by(desc(AgentApprovalRequest.created_at)).limit(limit)))
+        .scalars()
+        .all()
+    )
     return ApprovalListResponse(approvals=[_to_approval_view(p) for p in rows])
 
 

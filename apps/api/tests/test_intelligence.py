@@ -8,6 +8,14 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
+from sqlalchemy import select
+
+from quant_api.cli.provision_owner import provision_owner_user
+from quant_api.config import Settings
+from quant_api.db.base import Base
+from quant_api.db.models import FeedHealthEvent, InstrumentMaster, IntradayLevel, MarketCandle
+from quant_api.db.session import DatabaseManager
+from quant_api.factory import create_app
 from quant_core.enums import DataQuality, FeedStatus
 from quant_core.indicators import (
     Bar,
@@ -21,14 +29,6 @@ from quant_core.indicators import (
     detect_swing_points,
     evaluate_mtf_alignment,
 )
-from sqlalchemy import select
-
-from quant_api.cli.provision_owner import provision_owner_user
-from quant_api.config import Settings
-from quant_api.db.base import Base
-from quant_api.db.models import FeedHealthEvent, InstrumentMaster, IntradayLevel, MarketCandle
-from quant_api.db.session import DatabaseManager
-from quant_api.factory import create_app
 
 
 class FixedClock:
@@ -63,7 +63,10 @@ def test_session_vwap_handles_valid_volume_and_null_index_volume() -> None:
     session_date = date(2026, 12, 2)
     # 03:45 UTC == 09:15 IST
     t0 = datetime(2026, 12, 2, 3, 45, tzinfo=UTC)
-    bars_no_vol = [_make_bar(t0, "24500", volume=None), _make_bar(t0 + timedelta(minutes=5), "24520", volume=0)]
+    bars_no_vol = [
+        _make_bar(t0, "24500", volume=None),
+        _make_bar(t0 + timedelta(minutes=5), "24520", volume=0),
+    ]
     res_null = compute_session_vwap(bars_no_vol, session_date_ist=session_date)
     assert res_null.vwap is None
     assert res_null.reason == "volume_unavailable"
@@ -83,10 +86,34 @@ def test_opening_range_15m_and_30m_and_breakout_state() -> None:
     session_date = date(2026, 12, 2)
     # 09:15, 09:20, 09:35, 10:00 IST -> UTC minus 5:30
     bars = [
-        Bar(datetime(2026, 12, 2, 3, 45, tzinfo=UTC), Decimal("24500"), Decimal("24550"), Decimal("24480"), Decimal("24520")),
-        Bar(datetime(2026, 12, 2, 3, 50, tzinfo=UTC), Decimal("24520"), Decimal("24540"), Decimal("24490"), Decimal("24530")),
-        Bar(datetime(2026, 12, 2, 4, 5, tzinfo=UTC), Decimal("24530"), Decimal("24580"), Decimal("24510"), Decimal("24560")),
-        Bar(datetime(2026, 12, 2, 4, 30, tzinfo=UTC), Decimal("24560"), Decimal("24600"), Decimal("24550"), Decimal("24590")),
+        Bar(
+            datetime(2026, 12, 2, 3, 45, tzinfo=UTC),
+            Decimal("24500"),
+            Decimal("24550"),
+            Decimal("24480"),
+            Decimal("24520"),
+        ),
+        Bar(
+            datetime(2026, 12, 2, 3, 50, tzinfo=UTC),
+            Decimal("24520"),
+            Decimal("24540"),
+            Decimal("24490"),
+            Decimal("24530"),
+        ),
+        Bar(
+            datetime(2026, 12, 2, 4, 5, tzinfo=UTC),
+            Decimal("24530"),
+            Decimal("24580"),
+            Decimal("24510"),
+            Decimal("24560"),
+        ),
+        Bar(
+            datetime(2026, 12, 2, 4, 30, tzinfo=UTC),
+            Decimal("24560"),
+            Decimal("24600"),
+            Decimal("24550"),
+            Decimal("24590"),
+        ),
     ]
     or_res = compute_opening_range(bars, session_date_ist=session_date)
     assert or_res.or_15m_high == Decimal("24550")
@@ -117,8 +144,20 @@ def test_moving_averages_atr_rsi_swings_and_pdh_pdl() -> None:
     assert rsi14[-1] == Decimal("100.00")
 
     daily = [
-        Bar(datetime(2026, 12, 1, 9, 30, tzinfo=UTC), Decimal("24400"), Decimal("24520"), Decimal("24350"), Decimal("24480")),
-        Bar(datetime(2026, 12, 2, 9, 30, tzinfo=UTC), Decimal("24500"), Decimal("24700"), Decimal("24490"), Decimal("24650")),
+        Bar(
+            datetime(2026, 12, 1, 9, 30, tzinfo=UTC),
+            Decimal("24400"),
+            Decimal("24520"),
+            Decimal("24350"),
+            Decimal("24480"),
+        ),
+        Bar(
+            datetime(2026, 12, 2, 9, 30, tzinfo=UTC),
+            Decimal("24500"),
+            Decimal("24700"),
+            Decimal("24490"),
+            Decimal("24650"),
+        ),
     ]
     pd = compute_previous_day_levels(daily, current_trade_date_ist=date(2026, 12, 2))
     assert pd.prev_day_high == Decimal("24520")

@@ -109,10 +109,7 @@ class DhanHistoricalClient:
                     continue
 
                 data: dict[str, Any] = response.json()
-                if (
-                    response.status_code >= 400
-                    and data.get("errorType") == "RATE_LIMIT_ERROR"
-                ):
+                if response.status_code >= 400 and data.get("errorType") == "RATE_LIMIT_ERROR":
                     if attempt >= self._max_retries:
                         raise DhanRateLimitError(str(data.get("errorMessage", "RL001")))
                     await asyncio.sleep(0.5 * (2**attempt))

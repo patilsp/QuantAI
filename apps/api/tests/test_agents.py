@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+
 from quant_ai_runtime.agents import build_default_agents
 from quant_ai_runtime.langgraph_adapter import LangGraphAgentRuntime
 from quant_ai_runtime.runtime import (
@@ -34,7 +35,6 @@ from quant_ai_runtime.secret_firewall import (
     sanitize_for_llm,
 )
 from quant_ai_runtime.tool_registry import ToolPermissionError, ToolRegistry
-
 from quant_api.auth.passwords import hash_password
 from quant_api.config import Settings
 from quant_api.db.base import Base
@@ -150,7 +150,9 @@ def test_secret_firewall_redacts_and_blocks_credentials() -> None:
     raw_context = {
         "instrument": "NIFTY",
         "dhan_client_id": "1100223344",
-        "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdef123456",
+        "access_token": (
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdef123456"
+        ),
         "database_url": "postgresql+asyncpg://quantai:supersecret@db.neon.tech/quantai",
         "note": "Bearer super_secret_token_value and postgresql://user:pass@host/db",
     }
@@ -180,7 +182,9 @@ async def test_tool_registry_blocks_execution_tools_and_enforces_allowlists() ->
         registry.register(name="place_order", description="forbidden", handler=noop)
 
     with pytest.raises(ToolPermissionError):
-        registry.register(name="read_market_snapshot", description="mut", handler=noop, read_only=False)
+        registry.register(
+            name="read_market_snapshot", description="mut", handler=noop, read_only=False
+        )
 
     with pytest.raises(ToolPermissionError):
         await registry.invoke(

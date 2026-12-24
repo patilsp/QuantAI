@@ -10,7 +10,6 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from quant_core.enums import Role, UserStatus
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -33,6 +32,7 @@ from sqlalchemy.types import JSON
 from uuid6 import uuid7
 
 from quant_api.db.base import Base, TimestampMixin, utc_now
+from quant_core.enums import Role, UserStatus
 
 JSON_VARIANT = JSON().with_variant(JSONB, "postgresql")
 INET_VARIANT = String(64).with_variant(INET, "postgresql")
@@ -86,9 +86,7 @@ class UserSession(Base):
 
 class UserProfile(Base):
     __tablename__ = "user_profiles"
-    __table_args__ = (
-        CheckConstraint("initial_capital_inr > 0", name="initial_capital_positive"),
-    )
+    __table_args__ = (CheckConstraint("initial_capital_inr > 0", name="initial_capital_positive"),)
 
     user_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -120,9 +118,7 @@ class UserProfile(Base):
 
 class UserCredentialVault(Base):
     __tablename__ = "user_credentials_vault"
-    __table_args__ = (
-        CheckConstraint("key_version > 0", name="key_version_positive"),
-    )
+    __table_args__ = (CheckConstraint("key_version > 0", name="key_version_positive"),)
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
     user_id: Mapped[UUID] = mapped_column(
@@ -158,9 +154,7 @@ class SystemMetadata(Base):
 
 class AuditEvent(Base):
     __tablename__ = "audit_events"
-    __table_args__ = (
-        CheckConstraint("schema_version > 0", name="schema_version_positive"),
-    )
+    __table_args__ = (CheckConstraint("schema_version > 0", name="schema_version_positive"),)
 
     id: Mapped[int] = mapped_column(
         BigInteger().with_variant(Integer(), "sqlite"),
@@ -279,9 +273,7 @@ class FeedHealthEvent(Base):
 
 class IntradayLevel(Base):
     __tablename__ = "intraday_levels"
-    __table_args__ = (
-        UniqueConstraint("instrument_id", "trade_date_ist", name="instrument_date"),
-    )
+    __table_args__ = (UniqueConstraint("instrument_id", "trade_date_ist", name="instrument_date"),)
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
     instrument_id: Mapped[UUID] = mapped_column(
@@ -381,9 +373,7 @@ class NewsItem(Base):
     received_ts: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False, index=True
     )
-    instruments_json: Mapped[list[str]] = mapped_column(
-        JSON_VARIANT, nullable=False, default=list
-    )
+    instruments_json: Mapped[list[str]] = mapped_column(JSON_VARIANT, nullable=False, default=list)
     category: Mapped[str] = mapped_column(String(32), nullable=False, default="unknown")
     impact_level: Mapped[str] = mapped_column(
         String(16), nullable=False, default="unknown", index=True
@@ -631,9 +621,7 @@ class OptionChainSnapshot(Base):
 
 class OptionContractQuote(Base):
     __tablename__ = "option_contract_quotes"
-    __table_args__ = (
-        CheckConstraint("option_type IN ('CE', 'PE')", name="option_type_valid"),
-    )
+    __table_args__ = (CheckConstraint("option_type IN ('CE', 'PE')", name="option_type_valid"),)
 
     id: Mapped[int] = mapped_column(
         BigInteger().with_variant(Integer(), "sqlite"),
@@ -797,9 +785,7 @@ class RiskProfile(Base):
 
 class RiskGateEvaluation(Base):
     __tablename__ = "risk_gate_evaluations"
-    __table_args__ = (
-        CheckConstraint("decision IN ('allowed', 'blocked')", name="decision_valid"),
-    )
+    __table_args__ = (CheckConstraint("decision IN ('allowed', 'blocked')", name="decision_valid"),)
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid7)
     user_id: Mapped[UUID] = mapped_column(
@@ -923,11 +909,13 @@ class EngineeringTask(Base, TimestampMixin):
     __tablename__ = "engineering_tasks"
     __table_args__ = (
         CheckConstraint(
-            "task_type IN ('ci_diagnosis', 'dep_update', 'doc_drift', 'issue_triage', 'release_prep')",
+            "task_type IN ('ci_diagnosis', 'dep_update', 'doc_drift', "
+            "'issue_triage', 'release_prep')",
             name="type_valid",
         ),
         CheckConstraint(
-            "status IN ('queued', 'running', 'awaiting_approval', 'approved', 'rejected', 'completed', 'failed')",
+            "status IN ('queued', 'running', 'awaiting_approval', "
+            "'approved', 'rejected', 'completed', 'failed')",
             name="status_valid",
         ),
     )

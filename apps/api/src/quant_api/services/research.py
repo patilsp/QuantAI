@@ -14,6 +14,12 @@ from typing import Any
 from uuid import UUID
 
 import polars as pl
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from quant_api.db.base import utc_now
+from quant_api.db.models import BacktestTrade, ResearchDataset, ResearchExperiment
+from quant_api.errors import AppError
 from quant_core.research import (
     DatasetGapError,
     DatasetIntegrityError,
@@ -26,12 +32,6 @@ from quant_core.research import (
     run_causal_backtest,
     run_walk_forward_validation,
 )
-from sqlalchemy import desc, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from quant_api.db.base import utc_now
-from quant_api.db.models import BacktestTrade, ResearchDataset, ResearchExperiment
-from quant_api.errors import AppError
 
 
 def _default_cost_model_dict(cfg: IndiaOptionsCostConfig) -> dict[str, str]:
@@ -170,9 +170,14 @@ async def execute_experiment(
     experiment: ResearchExperiment,
     dataset: ResearchDataset | None = None,
 ) -> list[BacktestTrade]:
-    ds = dataset or (
-        await db.execute(select(ResearchDataset).where(ResearchDataset.id == experiment.dataset_id))
-    ).scalar_one_or_none()
+    ds = (
+        dataset
+        or (
+            await db.execute(
+                select(ResearchDataset).where(ResearchDataset.id == experiment.dataset_id)
+            )
+        ).scalar_one_or_none()
+    )
     if ds is None:
         experiment.status = "failed"
         experiment.error_message = "DATASET_NOT_FOUND"
@@ -260,13 +265,17 @@ async def execute_experiment(
 
 async def process_queued_experiments(db: AsyncSession, *, limit: int = 5) -> int:
     queued = (
-        await db.execute(
-            select(ResearchExperiment)
-            .where(ResearchExperiment.status == "queued")
-            .order_by(ResearchExperiment.started_at)
-            .limit(limit)
+        (
+            await db.execute(
+                select(ResearchExperiment)
+                .where(ResearchExperiment.status == "queued")
+                .order_by(ResearchExperiment.started_at)
+                .limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     count = 0
     for exp in queued:
         await execute_experiment(db, experiment=exp)

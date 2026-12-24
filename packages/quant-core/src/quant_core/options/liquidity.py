@@ -19,9 +19,7 @@ class LiquidityPolicy:
     min_ltp: Decimal = Decimal("5.0000")
 
 
-def compute_bid_ask_spread_pct(
-    *, bid: Decimal | None, ask: Decimal | None
-) -> Decimal | None:
+def compute_bid_ask_spread_pct(*, bid: Decimal | None, ask: Decimal | None) -> Decimal | None:
     """Compute (ask - bid) / mid * 100. Returns None if bid/ask is missing, <= 0, or inverted."""
     if bid is None or ask is None or bid <= Decimal("0") or ask <= Decimal("0"):
         return None

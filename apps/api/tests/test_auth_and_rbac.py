@@ -6,7 +6,6 @@ from decimal import Decimal
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from quant_core.enums import Role
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +17,7 @@ from quant_api.db.base import Base
 from quant_api.db.models import AuditEvent
 from quant_api.db.session import DatabaseManager
 from quant_api.factory import create_app
+from quant_core.enums import Role
 
 
 class FixedClock:
@@ -292,8 +292,12 @@ async def test_login_rate_limiter_and_csrf_origin_rejection(
     async for session in db_manager.session():
         assert isinstance(session, AsyncSession)
         events = (
-            await session.execute(
-                select(AuditEvent).where(AuditEvent.event_type == "auth.rate_limited")
+            (
+                await session.execute(
+                    select(AuditEvent).where(AuditEvent.event_type == "auth.rate_limited")
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         assert len(events) == 1

@@ -9,8 +9,6 @@ import asyncio
 import getpass
 from decimal import Decimal
 
-from quant_core.clock import SystemClock
-from quant_core.enums import Role, UserStatus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +17,8 @@ from quant_api.auth.sessions import record_audit_event
 from quant_api.config import get_settings
 from quant_api.db.models import User, UserProfile
 from quant_api.db.session import create_db_manager
+from quant_core.clock import SystemClock
+from quant_core.enums import Role, UserStatus
 
 
 async def provision_owner_user(

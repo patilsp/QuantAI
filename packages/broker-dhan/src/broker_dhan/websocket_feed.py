@@ -76,8 +76,7 @@ def build_subscription_frames(
                 "RequestCode": request_code,
                 "InstrumentCount": len(chunk),
                 "InstrumentList": [
-                    {"ExchangeSegment": seg, "SecurityId": sec_id}
-                    for seg, sec_id in chunk
+                    {"ExchangeSegment": seg, "SecurityId": sec_id} for seg, sec_id in chunk
                 ],
             }
         )

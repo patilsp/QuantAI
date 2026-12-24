@@ -10,6 +10,7 @@ from typing import Literal, Self
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 from quant_core.enums import Instrument
 from quant_core.instruments import validate_tradeable_instrument
 
@@ -39,9 +40,7 @@ class Settings(BaseSettings):
         default_factory=lambda: [Instrument.NIFTY, Instrument.BANKNIFTY]
     )
 
-    database_url: str = (
-        "postgresql+asyncpg://quantai:change_me_local_only@localhost:5432/quantai"
-    )
+    database_url: str = "postgresql+asyncpg://quantai:change_me_local_only@localhost:5432/quantai"
     redis_url: str = "redis://localhost:6379/0"
 
     quant_session_secret: SecretStr = Field(
@@ -107,7 +106,9 @@ class Settings(BaseSettings):
         if "change_me_local_only" in self.database_url.lower():
             raise ValueError("DATABASE_URL must not use placeholder credentials in production.")
 
-        if any("localhost" in origin or "127.0.0.1" in origin for origin in self.quant_cors_origins):
+        if any(
+            "localhost" in origin or "127.0.0.1" in origin for origin in self.quant_cors_origins
+        ):
             raise ValueError("QUANT_CORS_ORIGINS must not allow localhost in production.")
 
         return self

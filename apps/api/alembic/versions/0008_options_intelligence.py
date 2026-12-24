@@ -32,7 +32,9 @@ def upgrade() -> None:
         sa.Column("pcr_volume", sa.Numeric(precision=10, scale=4), nullable=True),
         sa.Column("max_pain_strike", sa.Numeric(precision=18, scale=4), nullable=True),
         sa.Column("data_quality", sa.String(length=16), nullable=False),
-        sa.Column("source", sa.String(length=32), nullable=False, server_default=sa.text("'dhanhq_v2'")),
+        sa.Column(
+            "source", sa.String(length=32), nullable=False, server_default=sa.text("'dhanhq_v2'")
+        ),
         sa.Column("schema_version", sa.Integer(), nullable=False, server_default=sa.text("1")),
         sa.CheckConstraint(
             "underlying IN ('NIFTY', 'BANKNIFTY')",
@@ -104,8 +106,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index(op.f("ix_option_contract_quotes_strike_type"), table_name="option_contract_quotes")
-    op.drop_index(op.f("ix_option_contract_quotes_snapshot_id"), table_name="option_contract_quotes")
+    op.drop_index(
+        op.f("ix_option_contract_quotes_strike_type"), table_name="option_contract_quotes"
+    )
+    op.drop_index(
+        op.f("ix_option_contract_quotes_snapshot_id"), table_name="option_contract_quotes"
+    )
     op.drop_table("option_contract_quotes")
 
     op.drop_index(

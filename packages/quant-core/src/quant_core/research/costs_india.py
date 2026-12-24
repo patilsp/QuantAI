@@ -20,11 +20,11 @@ _INR_QUANT = Decimal("0.01")
 @dataclass(frozen=True, slots=True)
 class IndiaOptionsCostConfig:
     brokerage_per_order_inr: Decimal = Decimal("20.00")
-    stt_sell_rate: Decimal = Decimal("0.0010")          # 0.10% on sell premium value
-    exchange_txn_rate: Decimal = Decimal("0.0003503")   # ~0.03503% NSE options premium
-    sebi_fee_rate: Decimal = Decimal("0.000001")        # Rs 10 per crore
-    gst_rate: Decimal = Decimal("0.18")                 # 18% GST
-    stamp_duty_buy_rate: Decimal = Decimal("0.00003")   # 0.003% on buy side
+    stt_sell_rate: Decimal = Decimal("0.0010")  # 0.10% on sell premium value
+    exchange_txn_rate: Decimal = Decimal("0.0003503")  # ~0.03503% NSE options premium
+    sebi_fee_rate: Decimal = Decimal("0.000001")  # Rs 10 per crore
+    gst_rate: Decimal = Decimal("0.18")  # 18% GST
+    stamp_duty_buy_rate: Decimal = Decimal("0.00003")  # 0.003% on buy side
 
 
 @dataclass(frozen=True, slots=True)

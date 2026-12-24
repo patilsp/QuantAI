@@ -6,8 +6,6 @@ No public registration or signup routes exist (enforced by governance tests).
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Request, Response, status
-from quant_core.clock import MarketClock
-from quant_core.enums import Role, UserStatus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +29,8 @@ from quant_api.schemas.auth import (
     ProfileSummary,
     UserSummary,
 )
+from quant_core.clock import MarketClock
+from quant_core.enums import Role, UserStatus
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

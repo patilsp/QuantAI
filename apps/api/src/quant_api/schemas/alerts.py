@@ -5,6 +5,7 @@ from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
+
 from quant_core.enums import AlertSeverity, AlertStatus, DeliveryChannel, Instrument
 
 RuleType = Literal["price", "technical", "news", "volatility", "system_health"]

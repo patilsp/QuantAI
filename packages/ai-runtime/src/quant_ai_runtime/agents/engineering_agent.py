@@ -24,7 +24,8 @@ from quant_ai_runtime.tool_registry import ToolRegistry
 _SYSTEM_PROMPT = (
     "You are the Quant AI Engineering Maintenance Agent (read-only). "
     "Review system health telemetry and summarize any operational anomalies for human engineers. "
-    "Return JSON with keys: verdict (neutral|no_signal|insufficient_data), confidence_band, summary."
+    "Return JSON with keys: verdict (neutral|no_signal|insufficient_data), "
+    "confidence_band, summary."
 )
 
 
@@ -79,11 +80,9 @@ class EngineeringMaintenanceAgent:
             try:
                 parsed = json.loads(completion.text)
                 verdict = AssessmentVerdict(str(parsed.get("verdict", verdict.value)))
-                confidence = ConfidenceBand(
-                    str(parsed.get("confidence_band", confidence.value))
-                )
+                confidence = ConfidenceBand(str(parsed.get("confidence_band", confidence.value)))
                 summary = str(parsed.get("summary", summary)).strip()[:1800] or summary
-            except Exception:
+            except Exception:  # noqa: S110
                 pass
 
         proposals: list[ApprovalProposalDraft] = []

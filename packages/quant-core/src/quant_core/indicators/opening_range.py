@@ -43,12 +43,8 @@ def compute_opening_range(
             breakout_state_15m="unknown",
         )
 
-    bars_15m = [
-        b for b in session_bars if _OPEN_TIME <= to_ist(b.exchange_ts).time() < _OR15_END
-    ]
-    bars_30m = [
-        b for b in session_bars if _OPEN_TIME <= to_ist(b.exchange_ts).time() < _OR30_END
-    ]
+    bars_15m = [b for b in session_bars if _OPEN_TIME <= to_ist(b.exchange_ts).time() < _OR15_END]
+    bars_30m = [b for b in session_bars if _OPEN_TIME <= to_ist(b.exchange_ts).time() < _OR30_END]
 
     or_15m_high = max((b.high for b in bars_15m), default=None)
     or_15m_low = min((b.low for b in bars_15m), default=None)

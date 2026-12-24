@@ -19,12 +19,20 @@ from typing import Any
 
 import httpx
 import pytest
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
+
 from broker_dhan.option_chain import (
     DhanOptionChainClient,
     parse_dhan_option_chain_response,
 )
-from hypothesis import HealthCheck, given, settings
-from hypothesis import strategies as st
+from quant_api.auth.passwords import hash_password
+from quant_api.config import Settings
+from quant_api.db.base import Base
+from quant_api.db.models import User
+from quant_api.db.session import DatabaseManager
+from quant_api.factory import create_app
+from quant_api.services.options import ingest_option_chain_snapshot
 from quant_core.options import (
     OptionQuoteInput,
     black_scholes_price,
@@ -35,14 +43,6 @@ from quant_core.options import (
     select_buy_candidates,
     solve_implied_volatility,
 )
-
-from quant_api.auth.passwords import hash_password
-from quant_api.config import Settings
-from quant_api.db.base import Base
-from quant_api.db.models import User
-from quant_api.db.session import DatabaseManager
-from quant_api.factory import create_app
-from quant_api.services.options import ingest_option_chain_snapshot
 
 
 class _OfflineRedis:

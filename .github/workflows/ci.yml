@@ -61,8 +61,8 @@ jobs:
 
       - name: Lint and format check (ruff)
         run: |
-          ruff check apps/api packages/quant-core packages/broker-dhan packages/ai-runtime
-          ruff format --check apps/api packages/quant-core packages/broker-dhan packages/ai-runtime
+          ruff check apps/api packages/quant-core packages/broker-dhan packages/ai-runtime workers
+          ruff format --check apps/api packages/quant-core packages/broker-dhan packages/ai-runtime workers
 
       - name: Strict static type check (mypy)
         run: mypy --strict apps/api/src packages/quant-core/src packages/broker-dhan/src packages/ai-runtime/src

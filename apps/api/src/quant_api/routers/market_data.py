@@ -5,8 +5,6 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
-from quant_core.clock import MarketClock, get_nse_session_phase
-from quant_core.enums import Instrument, OptionType, Role
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,6 +33,8 @@ from quant_api.services.market_data import (
     get_latest_dhan_token_expiry,
     store_dhan_credentials,
 )
+from quant_core.clock import MarketClock, get_nse_session_phase
+from quant_core.enums import Instrument, OptionType, Role
 
 router = APIRouter(tags=["market-data"])
 

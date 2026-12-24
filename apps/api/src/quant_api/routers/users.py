@@ -3,8 +3,6 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
-from quant_core.clock import MarketClock
-from quant_core.enums import Role, UserStatus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +21,8 @@ from quant_api.schemas.auth import (
     AdminUserListResponse,
     UserSummary,
 )
+from quant_core.clock import MarketClock
+from quant_core.enums import Role, UserStatus
 
 router = APIRouter(prefix="/admin/users", tags=["admin-users"])
 

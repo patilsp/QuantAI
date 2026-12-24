@@ -1,6 +1,6 @@
 # Master Implementation Roadmap — Quant AI
 
-**Status:** Authoritative Program Plan (Phase 0 Implemented; Phases 1–10 `NOT IMPLEMENTED`)  
+**Status:** Authoritative Program Plan (Phases 0–10 **IMPLEMENTED**)  
 **Scope:** Private AI-assisted quantitative trading intelligence & research platform for `NIFTY` and `BANKNIFTY` intraday options buying (`CE`/`PE`, `BUY`, `INTRADAY`), DhanHQ API v2 read-only data, manual execution only.  
 **Governance:** All phases strictly obey [AGENTS.md](../../AGENTS.md), [00_CANONICAL_DECISIONS.md](../00_CANONICAL_DECISIONS.md), and [ARCHITECTURE_REVIEW.md](../ARCHITECTURE_REVIEW.md).
 
@@ -11,16 +11,16 @@
 | Phase | Specification | Primary Objective | Dependencies | Complexity | Status |
 | --- | --- | --- | --- | --- | --- |
 | **Phase 0** | [PHASE_0_BOOTSTRAP.md](./PHASE_0_BOOTSTRAP.md) | Monorepo bootstrap, health/system API, dashboard shell, governance tests, CI | None | Medium | **IMPLEMENTED** |
-| **Phase 1** | [PHASE_01_FOUNDATION.md](./PHASE_01_FOUNDATION.md) | Auth (Argon2id + server-side sessions), RBAC (owner/trader/viewer), user profiles, capital config, audit logging, DX | Phase 0 | Medium | **NOT IMPLEMENTED** |
-| **Phase 2** | [PHASE_02_MARKET_DATA.md](./PHASE_02_MARKET_DATA.md) | DhanHQ v2 read-only auth, versioned instrument master, binary WebSocket feed, historical candles, data quality, raw Parquet persistence | Phase 1 | High | **NOT IMPLEMENTED** |
-| **Phase 3** | [PHASE_03_MARKET_INTELLIGENCE.md](./PHASE_03_MARKET_INTELLIGENCE.md) | NIFTY, BANKNIFTY & INDIAVIX dashboards, deterministic indicators, VWAP, opening range, market structure, multi-timeframe analysis | Phase 2 | Medium-High | **NOT IMPLEMENTED** |
-| **Phase 4** | [PHASE_04_NEWS_INTELLIGENCE.md](./PHASE_04_NEWS_INTELLIGENCE.md) | News provider adapters, official NSE/RBI/SEBI announcements, dedupe, classification, AI summaries, impact scoring, source verification | Phase 1, Phase 2 (symbols/clock) | Medium-High | **NOT IMPLEMENTED** |
-| **Phase 5** | [PHASE_05_SMART_ALERTS.md](./PHASE_05_SMART_ALERTS.md) | Alert rules, price/technical/news/volatility alerts, cooldowns, stale-data suppression, in-app, browser push, Telegram delivery | Phase 3, Phase 4 | Medium | **NOT IMPLEMENTED** |
-| **Phase 6** | [PHASE_06_AI_AGENT_WORKFORCE.md](./PHASE_06_AI_AGENT_WORKFORCE.md) | LangGraph `AgentRuntime`, 6 specialized advisory agents, strict tool permissions, observability, human approval workflow | Phase 3, Phase 4, Phase 5 (optional Phase 7 enrichment) | High | **NOT IMPLEMENTED** |
-| **Phase 7** | [PHASE_07_OPTIONS_INTELLIGENCE.md](./PHASE_07_OPTIONS_INTELLIGENCE.md) | Option chain ingestion, contract selection (`CE`/`PE`), Black-Scholes Greeks & IV verification, OI analysis, liquidity/spread filters, expiry handling | Phase 2, Phase 3 | High | **NOT IMPLEMENTED** |
-| **Phase 8** | [PHASE_08_QUANTITATIVE_RESEARCH.md](./PHASE_08_QUANTITATIVE_RESEARCH.md) | Strategy registry, Parquet historical datasets, event-driven backtester, execution/cost/slippage models, walk-forward validation, experiment tracking | Phase 2, Phase 3, Phase 7 | Very High | **NOT IMPLEMENTED** |
-| **Phase 9** | [PHASE_09_PAPER_TRADING.md](./PHASE_09_PAPER_TRADING.md) | Deterministic Risk Guardian, paper order/position ledger, capital allocation (INR 100,000 default), trade journal, performance reporting | Phase 1, Phase 2, Phase 7, Phase 8 | High | **NOT IMPLEMENTED** |
-| **Phase 10** | [PHASE_10_ENGINEERING_AUTONOMY.md](./PHASE_10_ENGINEERING_AUTONOMY.md) | Repo monitoring, issue generation, automated test diagnosis, PR prep, dependency/doc maintenance, human-approved deployment | Phase 1, Phase 6 | Medium-High | **NOT IMPLEMENTED** |
+| **Phase 1** | [PHASE_01_FOUNDATION.md](./PHASE_01_FOUNDATION.md) | Auth (Argon2id + server-side sessions), RBAC (owner/trader/viewer), user profiles, capital config, audit logging, DX | Phase 0 | Medium | **IMPLEMENTED** |
+| **Phase 2** | [PHASE_02_MARKET_DATA.md](./PHASE_02_MARKET_DATA.md) | DhanHQ v2 read-only auth, versioned instrument master, binary WebSocket feed, historical candles, data quality, raw Parquet persistence | Phase 1 | High | **IMPLEMENTED** |
+| **Phase 3** | [PHASE_03_MARKET_INTELLIGENCE.md](./PHASE_03_MARKET_INTELLIGENCE.md) | NIFTY, BANKNIFTY & INDIAVIX dashboards, deterministic indicators, VWAP, opening range, market structure, multi-timeframe analysis | Phase 2 | Medium-High | **IMPLEMENTED** |
+| **Phase 4** | [PHASE_04_NEWS_INTELLIGENCE.md](./PHASE_04_NEWS_INTELLIGENCE.md) | News provider adapters, official NSE/RBI/SEBI announcements, dedupe, classification, AI summaries, impact scoring, source verification | Phase 1, Phase 2 (symbols/clock) | Medium-High | **IMPLEMENTED** |
+| **Phase 5** | [PHASE_05_SMART_ALERTS.md](./PHASE_05_SMART_ALERTS.md) | Alert rules, price/technical/news/volatility alerts, cooldowns, stale-data suppression, in-app, browser push, Telegram delivery | Phase 3, Phase 4 | Medium | **IMPLEMENTED** |
+| **Phase 6** | [PHASE_06_AI_AGENT_WORKFORCE.md](./PHASE_06_AI_AGENT_WORKFORCE.md) | LangGraph `AgentRuntime`, 6 specialized advisory agents, strict tool permissions, observability, human approval workflow | Phase 3, Phase 4, Phase 5 (optional Phase 7 enrichment) | High | **IMPLEMENTED** |
+| **Phase 7** | [PHASE_07_OPTIONS_INTELLIGENCE.md](./PHASE_07_OPTIONS_INTELLIGENCE.md) | Option chain ingestion, contract selection (`CE`/`PE`), Black-Scholes Greeks & IV verification, OI analysis, liquidity/spread filters, expiry handling | Phase 2, Phase 3 | High | **IMPLEMENTED** |
+| **Phase 8** | [PHASE_08_QUANTITATIVE_RESEARCH.md](./PHASE_08_QUANTITATIVE_RESEARCH.md) | Strategy registry, Parquet historical datasets, event-driven backtester, execution/cost/slippage models, walk-forward validation, experiment tracking | Phase 2, Phase 3, Phase 7 | Very High | **IMPLEMENTED** |
+| **Phase 9** | [PHASE_09_PAPER_TRADING.md](./PHASE_09_PAPER_TRADING.md) | Deterministic Risk Guardian, paper order/position ledger, capital allocation (INR 100,000 default), trade journal, performance reporting | Phase 1, Phase 2, Phase 7, Phase 8 | High | **IMPLEMENTED** |
+| **Phase 10** | [PHASE_10_ENGINEERING_AUTONOMY.md](./PHASE_10_ENGINEERING_AUTONOMY.md) | Repo monitoring, issue generation, automated test diagnosis, PR prep, dependency/doc maintenance, human-approved deployment | Phase 1, Phase 6 | Medium-High | **IMPLEMENTED** |
 
 ---
 

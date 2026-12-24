@@ -36,12 +36,18 @@ FORBIDDEN_KEY_FRAGMENTS: tuple[str, ...] = (
 _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("jwt_token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{8,}\b")),
     ("bearer_header", re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{8,}")),
-    ("db_or_redis_url", re.compile(r"(?i)\b(?:postgresql(?:\+\w+)?|postgres|rediss?|amqp)://[^\s\"']+")),
+    (
+        "db_or_redis_url",
+        re.compile(r"(?i)\b(?:postgresql(?:\+\w+)?|postgres|rediss?|amqp)://[^\s\"']+"),
+    ),
     ("openai_or_sk_key", re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b")),
     ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z_-]{20,}\b")),
     ("telegram_bot_token", re.compile(r"\b\d{6,12}:[A-Za-z0-9_-]{20,}\b")),
     ("fernet_token", re.compile(r"\bgAAAAA[A-Za-z0-9_-]{20,}\b")),
-    ("dhan_client_pattern", re.compile(r"(?i)\bdhan[_-]?(?:client[_-]?id|access[_-]?token)\s*[:=]\s*\S+")),
+    (
+        "dhan_client_pattern",
+        re.compile(r"(?i)\bdhan[_-]?(?:client[_-]?id|access[_-]?token)\s*[:=]\s*\S+"),
+    ),
 )
 
 
@@ -77,7 +83,7 @@ def sanitize_for_llm(payload: Any, *, strict: bool = False) -> Any:
     When ``strict=True``, raises ``SecretFirewallError`` if any forbidden key or
     credential pattern is encountered instead of redacting.
     """
-    if payload is None or isinstance(payload, (bool, int, float)):
+    if payload is None or isinstance(payload, bool | int | float):
         return payload
 
     if isinstance(payload, str):

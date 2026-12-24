@@ -6,7 +6,6 @@ failures and deduplicating items idempotently into PostgreSQL.
 
 import asyncio
 
-from quant_core.clock import SystemClock
 from sqlalchemy import select
 
 from quant_api.config import get_settings
@@ -15,6 +14,7 @@ from quant_api.db.session import create_db_manager
 from quant_api.logging import configure_logging, get_logger
 from quant_api.news.adapters import OfficialRssAdapter
 from quant_api.services.news_ingestion import ingest_entries_for_source
+from quant_core.clock import SystemClock
 
 logger = get_logger("workers.news_ingestion")
 
@@ -28,11 +28,7 @@ async def poll_once() -> None:
     try:
         async for session in db_manager.session():
             sources = list(
-                (
-                    await session.execute(
-                        select(NewsSource).where(NewsSource.enabled.is_(True))
-                    )
-                )
+                (await session.execute(select(NewsSource).where(NewsSource.enabled.is_(True))))
                 .scalars()
                 .all()
             )

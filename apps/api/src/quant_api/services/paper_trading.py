@@ -12,11 +12,6 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from quant_core.clock import to_ist
-from quant_core.enums import DataQuality
-from quant_core.research.costs_india import compute_india_options_costs
-from quant_core.research.slippage import apply_adverse_slippage
-from quant_core.risk import RiskEvaluationInput, RiskLimits, evaluate_risk_gate
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +23,11 @@ from quant_api.db.models import (
     RiskProfile,
 )
 from quant_api.errors import AppError
+from quant_core.clock import to_ist
+from quant_core.enums import DataQuality
+from quant_core.research.costs_india import compute_india_options_costs
+from quant_core.research.slippage import apply_adverse_slippage
+from quant_core.risk import RiskEvaluationInput, RiskLimits, evaluate_risk_gate
 
 _INR_QUANT = Decimal("0.01")
 _SQUARE_OFF_IST = time(15, 15)
@@ -144,12 +144,16 @@ async def submit_paper_entry(
     # Gather today's intraday risk state for this user
     start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
     today_positions = (
-        await db.execute(
-            select(PaperPosition)
-            .where(PaperPosition.user_id == user_id, PaperPosition.opened_at >= start_of_day)
-            .order_by(desc(PaperPosition.opened_at))
+        (
+            await db.execute(
+                select(PaperPosition)
+                .where(PaperPosition.user_id == user_id, PaperPosition.opened_at >= start_of_day)
+                .order_by(desc(PaperPosition.opened_at))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     open_positions = [p for p in today_positions if p.status == "open"]
     closed_positions = [p for p in today_positions if p.realized_pnl_inr is not None]
@@ -216,7 +220,10 @@ async def submit_paper_entry(
             status_code=422,
             code="RISK_GATE_BLOCKED",
             message="Paper entry blocked by deterministic Risk Guardian.",
-            details={"reasons": [r.value for r in gate_result.reasons], "risk_eval_id": str(eval_row.id)},
+            details={
+                "reasons": [r.value for r in gate_result.reasons],
+                "risk_eval_id": str(eval_row.id),
+            },
         )
 
     order_row = PaperOrder(
@@ -326,8 +333,10 @@ async def auto_square_off_open_positions(
         return 0
 
     open_positions = (
-        await db.execute(select(PaperPosition).where(PaperPosition.status == "open"))
-    ).scalars().all()
+        (await db.execute(select(PaperPosition).where(PaperPosition.status == "open")))
+        .scalars()
+        .all()
+    )
     count = 0
     for pos in open_positions:
         await close_paper_position(
@@ -345,12 +354,16 @@ async def auto_square_off_open_positions(
 async def compute_paper_performance(db: AsyncSession, *, user_id: UUID) -> dict[str, Any]:
     profile = await get_or_create_risk_profile(db, user_id=user_id)
     positions = (
-        await db.execute(
-            select(PaperPosition)
-            .where(PaperPosition.user_id == user_id)
-            .order_by(PaperPosition.opened_at)
+        (
+            await db.execute(
+                select(PaperPosition)
+                .where(PaperPosition.user_id == user_id)
+                .order_by(PaperPosition.opened_at)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     open_pos = [p for p in positions if p.status == "open"]
     closed_pos = [p for p in positions if p.status != "open" and p.realized_pnl_inr is not None]

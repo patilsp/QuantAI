@@ -57,7 +57,8 @@ class StrategyResearchAgent:
         hypothesis_title = f"{instrument} {structure} VWAP-pullback study"
         summary = (
             f"Drafted offline research hypothesis '{hypothesis_title}' for Phase 8 backtesting "
-            f"(data quality: {data_quality.value}). Pending human review before experiment queueing."
+            f"(data quality: {data_quality.value}). "
+            "Pending human review before experiment queueing."
         )
         verdict = (
             AssessmentVerdict.NEUTRAL
@@ -88,15 +89,13 @@ class StrategyResearchAgent:
             try:
                 parsed = json.loads(completion.text)
                 verdict = AssessmentVerdict(str(parsed.get("verdict", verdict.value)))
-                confidence = ConfidenceBand(
-                    str(parsed.get("confidence_band", confidence.value))
-                )
+                confidence = ConfidenceBand(str(parsed.get("confidence_band", confidence.value)))
                 summary = str(parsed.get("summary", summary)).strip()[:1800] or summary
                 hypothesis_title = (
                     str(parsed.get("hypothesis_title", hypothesis_title)).strip()[:160]
                     or hypothesis_title
                 )
-            except Exception:
+            except Exception:  # noqa: S110
                 pass
 
         proposal = ApprovalProposalDraft(

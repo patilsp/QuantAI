@@ -7,7 +7,6 @@ from contextlib import asynccontextmanager
 import structlog
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from quant_core.clock import MarketClock, SystemClock
 from uuid6 import uuid7
 
 from quant_api import __version__
@@ -19,6 +18,7 @@ from quant_api.errors import register_exception_handlers
 from quant_api.logging import configure_logging, get_logger
 from quant_api.routers.v1 import api_v1_router
 from quant_api.telemetry import configure_telemetry
+from quant_core.clock import MarketClock, SystemClock
 
 logger = get_logger(__name__)
 

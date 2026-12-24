@@ -6,6 +6,12 @@ from typing import Any
 from uuid import UUID
 
 import httpx
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from quant_api.auth.crypto import VaultCipher
+from quant_api.db.models import AlertDelivery, AlertEvent, AlertRule, UserCredentialVault
+from quant_api.logging import get_logger
 from quant_core.alerts import (
     AlertContext,
     compute_alert_dedupe_key,
@@ -13,12 +19,6 @@ from quant_core.alerts import (
 )
 from quant_core.clock import MarketClock
 from quant_core.enums import AlertStatus
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from quant_api.auth.crypto import VaultCipher
-from quant_api.db.models import AlertDelivery, AlertEvent, AlertRule, UserCredentialVault
-from quant_api.logging import get_logger
 
 logger = get_logger(__name__)
 

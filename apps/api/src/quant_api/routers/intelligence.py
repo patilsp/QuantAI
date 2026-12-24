@@ -1,8 +1,6 @@
 """Phase 3 read-only Market Intelligence endpoints for NIFTY, BANKNIFTY, and INDIAVIX."""
 
 from fastapi import APIRouter, Depends, Request, Response, status
-from quant_core.clock import MarketClock
-from quant_core.instruments import UnsupportedInstrumentError, validate_tradeable_instrument
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quant_api.auth.dependencies import get_db_session, require_authenticated
@@ -18,6 +16,8 @@ from quant_api.services.market_intelligence import (
     compute_market_overview,
     compute_vix_context,
 )
+from quant_core.clock import MarketClock
+from quant_core.instruments import UnsupportedInstrumentError, validate_tradeable_instrument
 
 router = APIRouter(prefix="/intelligence", tags=["market-intelligence"])
 
@@ -69,8 +69,6 @@ async def intelligence_by_instrument(
         ) from exc
 
     clock: MarketClock = request.app.state.clock
-    result = await compute_instrument_intelligence(
-        db=db, clock=clock, underlying=validated
-    )
+    result = await compute_instrument_intelligence(db=db, clock=clock, underlying=validated)
     response.headers["X-Data-Quality"] = result.data_quality.value
     return result

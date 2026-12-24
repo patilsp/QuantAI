@@ -104,7 +104,9 @@ def classify_news_item(
 
     if any(kw in haystack for kw in ("sebi", "circular", "nse", "bse", "derivatives", "f&o")):
         category = "regulatory"
-    elif any(kw in haystack for kw in ("rbi", "mpc", "repo rate", "cpi", "gdp", "inflation", "fomc")):
+    elif any(
+        kw in haystack for kw in ("rbi", "mpc", "repo rate", "cpi", "gdp", "inflation", "fomc")
+    ):
         category = "macro"
     elif any(kw in haystack for kw in ("hdfc", "icici", "sbi", "axis", "kotak", "banking")):
         category = "banking"

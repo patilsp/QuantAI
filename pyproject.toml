@@ -1,14 +1,14 @@
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["apps/api/src", "packages/quant-core/src", "packages/broker-dhan/src", "apps/api/tests"]
+src = ["apps/api/src", "packages/quant-core/src", "packages/broker-dhan/src", "packages/ai-runtime/src", "apps/api/tests", "workers"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "N", "W", "ASYNC", "S"]
-ignore = ["S101"]  # Allow assert in tests and invariants
+ignore = ["S101", "B008"]  # Allow assert in tests/invariants and FastAPI Depends() in defaults
 
 [tool.ruff.lint.per-file-ignores]
-"apps/api/tests/**/*.py" = ["S105", "S106"]
+"apps/api/tests/**/*.py" = ["S105", "S106", "E501"]
 "apps/api/alembic/versions/*.py" = ["E501"]
 
 [tool.mypy]
@@ -18,7 +18,7 @@ warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
 plugins = ["pydantic.mypy"]
-mypy_path = ["apps/api/src", "packages/quant-core/src", "packages/broker-dhan/src"]
+mypy_path = ["apps/api/src", "packages/quant-core/src", "packages/broker-dhan/src", "packages/ai-runtime/src"]
 exclude = ["apps/api/alembic/"]
 
 [[tool.mypy.overrides]]
@@ -29,5 +29,5 @@ ignore_missing_imports = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["apps/api/tests"]
-pythonpath = ["apps/api/src", "packages/quant-core/src", "packages/broker-dhan/src"]
+pythonpath = ["apps/api/src", "packages/quant-core/src", "packages/broker-dhan/src", "packages/ai-runtime/src"]
 addopts = "-ra -q"

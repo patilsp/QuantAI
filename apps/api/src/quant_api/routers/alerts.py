@@ -4,8 +4,6 @@ from typing import Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
-from quant_core.clock import MarketClock
-from quant_core.enums import AlertSeverity, AlertStatus, DeliveryChannel, Instrument, Role
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,6 +34,8 @@ from quant_api.services.alerts import (
     send_telegram_message,
     store_telegram_credentials,
 )
+from quant_core.clock import MarketClock
+from quant_core.enums import AlertSeverity, AlertStatus, DeliveryChannel, Instrument, Role
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
 

@@ -3,7 +3,6 @@
 import asyncio
 
 from fastapi import APIRouter, Request, Response, status
-from quant_core.clock import MarketClock, get_nse_session_phase, to_ist
 
 from quant_api import __version__
 from quant_api.cache.redis import RedisManager
@@ -16,6 +15,7 @@ from quant_api.schemas.health import (
     ReadinessResponse,
     SystemInfoResponse,
 )
+from quant_core.clock import MarketClock, get_nse_session_phase, to_ist
 
 router = APIRouter(tags=["system"])
 

@@ -4,10 +4,10 @@ from decimal import Decimal
 
 import pytest
 from pydantic import SecretStr, ValidationError
-from quant_core.enums import Instrument
 
 from quant_api.config import Settings
 from quant_api.db.session import prepare_async_database_url
+from quant_core.enums import Instrument
 
 
 def test_settings_rejects_non_positive_capital() -> None:
@@ -80,8 +80,7 @@ def test_prepare_async_database_url_normalizes_neon_ssl_url() -> None:
     )
     normalized, connect_args = prepare_async_database_url(neon_url)
     assert normalized == (
-        "postgresql+asyncpg://neondb_owner:secret@"
-        "ep-cool-123.ap-southeast-1.aws.neon.tech/neondb"
+        "postgresql+asyncpg://neondb_owner:secret@ep-cool-123.ap-southeast-1.aws.neon.tech/neondb"
     )
     assert connect_args == {"ssl": True}
 

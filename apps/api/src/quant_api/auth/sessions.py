@@ -6,14 +6,14 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from quant_core.clock import MarketClock
-from quant_core.enums import UserStatus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quant_api.cache.redis import RedisManager
 from quant_api.db.models import User, UserSession
 from quant_api.logging import get_logger
+from quant_core.clock import MarketClock
+from quant_core.enums import UserStatus
 
 logger = get_logger(__name__)
 

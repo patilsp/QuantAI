@@ -111,7 +111,9 @@ def run_walk_forward_validation(
             train_bars[-1].exchange_ts < val_bars[0].exchange_ts
             and val_bars[-1].exchange_ts < test_bars[0].exchange_ts
         ):
-            raise ValueError("Walk-forward split overlap detected; timestamps must be strictly increasing.")
+            raise ValueError(
+                "Walk-forward split overlap detected; timestamps must be strictly increasing."
+            )
 
         is_res = run_causal_backtest(
             bars=train_bars,
@@ -165,8 +167,7 @@ def run_walk_forward_validation(
         )
 
     avg_is = (
-        sum((f.in_sample_metrics.net_pnl_inr for f in folds), Decimal("0.00"))
-        / Decimal(len(folds))
+        sum((f.in_sample_metrics.net_pnl_inr for f in folds), Decimal("0.00")) / Decimal(len(folds))
     ).quantize(Decimal("0.01"))
     avg_oos = (
         sum((f.out_of_sample_metrics.net_pnl_inr for f in folds), Decimal("0.00"))

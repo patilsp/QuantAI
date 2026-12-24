@@ -124,7 +124,9 @@ def parse_dhan_option_chain_response(
                         volume=_to_int_or_none(leg.get("volume")),
                         oi=oi_val,
                         oi_change=oi_change,
-                        broker_iv=_to_decimal_or_none(leg.get("implied_volatility"), allow_zero=False),
+                        broker_iv=_to_decimal_or_none(
+                            leg.get("implied_volatility"), allow_zero=False
+                        ),
                         broker_delta=_to_decimal_or_none(greeks.get("delta")),
                         broker_gamma=_to_decimal_or_none(greeks.get("gamma")),
                         broker_theta=_to_decimal_or_none(greeks.get("theta")),

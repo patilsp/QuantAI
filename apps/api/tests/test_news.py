@@ -1,11 +1,10 @@
-"""Phase 4 tests: RSS/Atom parsing, XSS/HTTPS guards, deduplication, classification, and News APIs."""
+"""Phase 4 tests: RSS/Atom parsing, XSS/HTTPS guards, dedupe, classification, and News APIs."""
 
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from quant_core.enums import Role, UserStatus
 
 from quant_api.auth.passwords import hash_password
 from quant_api.cli.provision_owner import provision_owner_user
@@ -26,6 +25,7 @@ from quant_api.news.classifier import (
     compute_news_dedupe_key,
 )
 from quant_api.services.news_ingestion import ingest_entries_for_source
+from quant_core.enums import Role, UserStatus
 
 
 class FixedClock:

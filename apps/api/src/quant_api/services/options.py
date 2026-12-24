@@ -17,7 +17,11 @@ from pathlib import Path
 from typing import Any, Literal
 
 import polars as pl
+from sqlalchemy import desc, distinct, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from broker_dhan.option_chain import ParsedOptionChainSnapshot
+from quant_api.db.models import OptionChainSnapshot, OptionContractQuote
 from quant_core.options import (
     BuyCandidate,
     ChainAnalyticsSummary,
@@ -30,10 +34,6 @@ from quant_core.options import (
     is_contract_liquid,
     select_buy_candidates,
 )
-from sqlalchemy import desc, distinct, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from quant_api.db.models import OptionChainSnapshot, OptionContractQuote
 
 
 def archive_raw_option_chain_parquet(
@@ -194,12 +194,16 @@ async def list_active_expiries(
     db: AsyncSession, *, underlying: Literal["NIFTY", "BANKNIFTY"]
 ) -> list[date]:
     rows = (
-        await db.execute(
-            select(distinct(OptionChainSnapshot.expiry_date))
-            .where(OptionChainSnapshot.underlying == underlying)
-            .order_by(OptionChainSnapshot.expiry_date)
+        (
+            await db.execute(
+                select(distinct(OptionChainSnapshot.expiry_date))
+                .where(OptionChainSnapshot.underlying == underlying)
+                .order_by(OptionChainSnapshot.expiry_date)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows)
 
 
@@ -255,7 +259,9 @@ async def get_latest_chain_with_analytics(
         for q in quotes
     ]
     summary = compute_chain_analytics(spot_price=snapshot.spot_price, quotes=inputs)
-    risk = assess_expiry_risk(now_utc=now_utc or datetime.now(UTC), expiry_date=snapshot.expiry_date)
+    risk = assess_expiry_risk(
+        now_utc=now_utc or datetime.now(UTC), expiry_date=snapshot.expiry_date
+    )
     return snapshot, quotes, summary, risk
 
 

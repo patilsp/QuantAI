@@ -10,9 +10,8 @@ Non-negotiable architectural boundaries are enforced in code and verified in CI:
 import ast
 from pathlib import Path
 
-from quant_core.enums import ProductType, Side
-
 from quant_api.factory import create_app
+from quant_core.enums import ProductType, Side
 
 
 def test_no_order_placement_or_public_signup_routes_exist() -> None:

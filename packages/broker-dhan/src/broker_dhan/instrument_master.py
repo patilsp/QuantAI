@@ -102,22 +102,27 @@ def parse_dhan_scrip_master_csv(csv_text: str) -> list[ParsedInstrument]:
             continue
 
         instrument_type = (
-            row.get("SEM_INSTRUMENT_NAME") or row.get("INSTRUMENT") or ""
-        ).strip().upper()
-        option_type_raw = (row.get("SEM_OPTION_TYPE") or row.get("OPTION_TYPE") or "").strip().upper()
+            (row.get("SEM_INSTRUMENT_NAME") or row.get("INSTRUMENT") or "").strip().upper()
+        )
+        option_type_raw = (
+            (row.get("SEM_OPTION_TYPE") or row.get("OPTION_TYPE") or "").strip().upper()
+        )
         option_type = option_type_raw if option_type_raw in _ALLOWED_OPTION_TYPES else None
 
         # Enforce options-only in NSE_FNO (exclude FUTIDX)
-        if segment == "NSE_FNO":
-            if underlying == "INDIAVIX" or option_type is None or instrument_type != "OPTIDX":
-                continue
+        if segment == "NSE_FNO" and (
+            underlying == "INDIAVIX" or option_type is None or instrument_type != "OPTIDX"
+        ):
+            continue
 
         trading_symbol = (
             row.get("SEM_TRADING_SYMBOL") or row.get("SYMBOL_NAME") or underlying
         ).strip()
         expiry_date = _parse_date(row.get("SEM_EXPIRY_DATE") or row.get("SM_EXPIRY_DATE"))
         strike_raw = _parse_decimal(row.get("SEM_STRIKE_PRICE") or row.get("STRIKE_PRICE"))
-        strike_price = strike_raw if (strike_raw is not None and strike_raw > Decimal("0")) else None
+        strike_price = (
+            strike_raw if (strike_raw is not None and strike_raw > Decimal("0")) else None
+        )
         lot_size = _parse_int(row.get("SEM_LOT_UNITS") or row.get("LOT_SIZE"))
         tick_size = _parse_decimal(row.get("SEM_TICK_SIZE") or row.get("TICK_SIZE"))
 
@@ -133,7 +138,9 @@ def parse_dhan_scrip_master_csv(csv_text: str) -> list[ParsedInstrument]:
                 strike_price=strike_price,
                 option_type=option_type,
                 lot_size=lot_size if (lot_size is not None and lot_size > 0) else None,
-                tick_size=tick_size if (tick_size is not None and tick_size > Decimal("0")) else None,
+                tick_size=tick_size
+                if (tick_size is not None and tick_size > Decimal("0"))
+                else None,
             )
         )
 

@@ -1,6 +1,7 @@
 """Redis-backed login rate limiter with graceful in-memory fallback."""
 
 from collections import defaultdict, deque
+from contextlib import suppress
 from time import monotonic
 
 from quant_api.cache.redis import RedisManager
@@ -16,7 +17,9 @@ _REDIS_PREFIX = "auth:login_rl:"
 class LoginRateLimiter:
     """Enforces 5 login attempts per 15 minutes per (IP, email) key."""
 
-    def __init__(self, max_attempts: int = _MAX_ATTEMPTS, window_seconds: int = _WINDOW_SECONDS) -> None:
+    def __init__(
+        self, max_attempts: int = _MAX_ATTEMPTS, window_seconds: int = _WINDOW_SECONDS
+    ) -> None:
         self._max_attempts = max_attempts
         self._window_seconds = window_seconds
         self._fallback_buckets: dict[str, deque[float]] = defaultdict(deque)
@@ -36,10 +39,8 @@ class LoginRateLimiter:
     async def reset(self, redis_manager: RedisManager, key: str) -> None:
         """Clear attempts after a successful login."""
         self._fallback_buckets.pop(key, None)
-        try:
+        with suppress(Exception):
             await redis_manager.client.delete(f"{_REDIS_PREFIX}{key}")
-        except Exception:  # noqa: BLE001, S110
-            pass
 
     def _check_fallback(self, key: str) -> bool:
         now = monotonic()

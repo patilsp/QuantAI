@@ -6,7 +6,6 @@ from typing import Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from quant_core.enums import Role
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,6 +21,7 @@ from quant_api.schemas.engineering import (
     EngineeringTaskListResponse,
     EngineeringTaskView,
 )
+from quant_core.enums import Role
 
 router = APIRouter(prefix="/admin/engineering", tags=["engineering"])
 
@@ -64,10 +64,14 @@ async def list_engineering_tasks(
     db: AsyncSession = Depends(get_db_session),
 ) -> EngineeringTaskListResponse:
     rows = (
-        await db.execute(
-            select(EngineeringTask).order_by(desc(EngineeringTask.created_at)).limit(limit)
+        (
+            await db.execute(
+                select(EngineeringTask).order_by(desc(EngineeringTask.created_at)).limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return EngineeringTaskListResponse(tasks=[_to_view(r) for r in rows])
 
 
@@ -104,7 +108,11 @@ async def decide_engineering_task(
         AuditEvent(
             actor_user_id=owner.id,
             event_type=f"engineering.task.{payload.decision}",
-            payload_json={"task_id": str(task.id), "task_type": task.task_type, "note": payload.note},
+            payload_json={
+                "task_id": str(task.id),
+                "task_type": task.task_type,
+                "note": payload.note,
+            },
             source="quant_api.engineering",
         )
     )

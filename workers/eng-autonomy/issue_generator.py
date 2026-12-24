@@ -15,10 +15,10 @@ class IssueDraft:
     labels: tuple[str, ...]
 
 
-def compute_issue_dedupe_key(
-    *, workflow_name: str, target_id: str, commit_sha: str
-) -> str:
-    raw = f"{workflow_name.strip().lower()}|{target_id.strip().lower()}|{commit_sha.strip().lower()}"
+def compute_issue_dedupe_key(*, workflow_name: str, target_id: str, commit_sha: str) -> str:
+    raw = (
+        f"{workflow_name.strip().lower()}|{target_id.strip().lower()}|{commit_sha.strip().lower()}"
+    )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 

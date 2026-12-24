@@ -53,9 +53,10 @@ class TechnicalAnalystAgent:
         except ValueError:
             data_quality = AgentDataQuality.UNAVAILABLE
 
-        if data_quality in (AgentDataQuality.STALE, AgentDataQuality.UNAVAILABLE) or not indicators.get(
-            "has_snapshot"
-        ):
+        if data_quality in (
+            AgentDataQuality.STALE,
+            AgentDataQuality.UNAVAILABLE,
+        ) or not indicators.get("has_snapshot"):
             return (
                 [
                     AssessmentDraft(
@@ -118,11 +119,9 @@ class TechnicalAnalystAgent:
             try:
                 parsed = json.loads(completion.text)
                 verdict = AssessmentVerdict(str(parsed.get("verdict", verdict.value)))
-                confidence = ConfidenceBand(
-                    str(parsed.get("confidence_band", confidence.value))
-                )
+                confidence = ConfidenceBand(str(parsed.get("confidence_band", confidence.value)))
                 summary = str(parsed.get("summary", summary)).strip()[:1800] or summary
-            except Exception:
+            except Exception:  # noqa: S110
                 pass
 
         return (

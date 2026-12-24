@@ -91,9 +91,7 @@ def evaluate_risk_gate(
     proposed_deployment = (request.entry_price * Decimal(max(request.qty, 0))).quantize(
         Decimal("0.01")
     )
-    max_deploy_inr = (
-        limits.allocated_capital_inr * limits.max_deployment_pct
-    ) / Decimal("100")
+    max_deploy_inr = (limits.allocated_capital_inr * limits.max_deployment_pct) / Decimal("100")
     if request.currently_deployed_inr + proposed_deployment > max_deploy_inr:
         reasons.append(RiskBlockReason.DEPLOYMENT_CAP)
 

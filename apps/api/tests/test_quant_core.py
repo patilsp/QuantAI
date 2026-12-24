@@ -7,10 +7,11 @@ import polars as pl
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from scipy import stats
+
 from quant_core.clock import get_nse_session_phase, to_ist
 from quant_core.enums import Instrument, SessionPhase
 from quant_core.instruments import UnsupportedInstrumentError, validate_tradeable_instrument
-from scipy import stats
 
 
 def test_validate_tradeable_instrument_accepts_nifty_and_banknifty() -> None:

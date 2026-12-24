@@ -4,8 +4,6 @@ from collections.abc import AsyncIterator, Callable, Coroutine
 from typing import Any
 
 from fastapi import Depends, Request, status
-from quant_core.clock import MarketClock
-from quant_core.enums import Role
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quant_api.auth.sessions import resolve_active_session
@@ -14,6 +12,8 @@ from quant_api.config import Settings
 from quant_api.db.models import User, UserSession
 from quant_api.db.session import DatabaseManager
 from quant_api.errors import AppError
+from quant_core.clock import MarketClock
+from quant_core.enums import Role
 
 
 async def get_db_session(request: Request) -> AsyncIterator[AsyncSession]:

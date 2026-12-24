@@ -44,9 +44,7 @@ AGENT_TOOL_ALLOWLISTS: dict[str, frozenset[str]] = {
         }
     ),
     "news_intelligence_agent": frozenset({"read_news_digest"}),
-    "technical_analyst_agent": frozenset(
-        {"read_market_snapshot", "read_technical_indicators"}
-    ),
+    "technical_analyst_agent": frozenset({"read_market_snapshot", "read_technical_indicators"}),
     "options_analyst_agent": frozenset({"read_options_summary", "read_market_snapshot"}),
     "strategy_research_agent": frozenset(
         {"read_technical_indicators", "read_news_digest", "read_options_summary"}

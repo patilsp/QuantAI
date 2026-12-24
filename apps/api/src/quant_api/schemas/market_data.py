@@ -6,6 +6,7 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
+
 from quant_core.enums import DataQuality, FeedStatus, Instrument, OptionType, SessionPhase
 
 

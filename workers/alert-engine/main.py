@@ -2,8 +2,6 @@
 
 import asyncio
 
-from quant_core.alerts import AlertContext
-from quant_core.clock import SystemClock
 from sqlalchemy import select
 
 from quant_api.auth.crypto import VaultCipher
@@ -17,6 +15,8 @@ from quant_api.services.alerts import (
     send_telegram_message,
 )
 from quant_api.services.market_intelligence import compute_market_overview
+from quant_core.alerts import AlertContext
+from quant_core.clock import SystemClock
 
 logger = get_logger("workers.alert_engine")
 
@@ -56,7 +56,10 @@ async def evaluate_cycle() -> None:
                     clock=clock,
                     rule=rule,
                     context=ctx,
-                    snapshot={"instrument": rule.instrument, "data_quality": overview.data_quality.value},
+                    snapshot={
+                        "instrument": rule.instrument,
+                        "data_quality": overview.data_quality.value,
+                    },
                 )
 
             # Dispatch pending Telegram deliveries

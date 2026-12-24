@@ -19,14 +19,6 @@ import httpx
 import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-from quant_core.enums import DataQuality
-from quant_core.risk import (
-    RiskBlockReason,
-    RiskEvaluationInput,
-    RiskLimits,
-    compute_max_buy_quantity,
-    evaluate_risk_gate,
-)
 from sqlalchemy.exc import IntegrityError
 
 from quant_api.auth.passwords import hash_password
@@ -36,6 +28,14 @@ from quant_api.db.models import PaperOrder, User
 from quant_api.db.session import DatabaseManager
 from quant_api.factory import create_app
 from quant_api.services.paper_trading import auto_square_off_open_positions
+from quant_core.enums import DataQuality
+from quant_core.risk import (
+    RiskBlockReason,
+    RiskEvaluationInput,
+    RiskLimits,
+    compute_max_buy_quantity,
+    evaluate_risk_gate,
+)
 
 
 class _OfflineRedis:
@@ -180,9 +180,7 @@ def test_risk_guardian_all_block_reasons_covered() -> None:
     entry=st.decimals(min_value=Decimal("20.00"), max_value=Decimal("500.00"), places=2),
     sl_offset=st.decimals(min_value=Decimal("2.00"), max_value=Decimal("40.00"), places=2),
 )
-def test_position_sizing_respects_lot_and_capital_caps(
-    entry: Decimal, sl_offset: Decimal
-) -> None:
+def test_position_sizing_respects_lot_and_capital_caps(entry: Decimal, sl_offset: Decimal) -> None:
     limits = RiskLimits()
     sl = max(Decimal("1.00"), entry - sl_offset)
     lot = 75
@@ -190,7 +188,9 @@ def test_position_sizing_respects_lot_and_capital_caps(
         entry_price=entry, stop_loss_price=sl, lot_size=lot, limits=limits
     )
     assert qty % lot == 0
-    assert Decimal(qty) * entry <= (limits.allocated_capital_inr * limits.max_deployment_pct) / Decimal("100")
+    assert Decimal(qty) * entry <= (
+        limits.allocated_capital_inr * limits.max_deployment_pct
+    ) / Decimal("100")
     if sl < entry:
         assert Decimal(qty) * (entry - sl) <= limits.max_risk_per_trade_inr
 

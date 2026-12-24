@@ -86,7 +86,12 @@ def parse_rss_or_atom_xml(xml_text: str) -> list[RawNewsEntry]:
                 source_url=safe_url,
                 published_ts=_parse_pub_date(pub_raw),
                 snippet=desc,
-                raw_payload={"title": title, "link": safe_url, "pubDate": pub_raw, "description": desc},
+                raw_payload={
+                    "title": title,
+                    "link": safe_url,
+                    "pubDate": pub_raw,
+                    "description": desc,
+                },
             )
         )
 
@@ -110,7 +115,12 @@ def parse_rss_or_atom_xml(xml_text: str) -> list[RawNewsEntry]:
                 source_url=safe_url,
                 published_ts=_parse_pub_date(pub_raw),
                 snippet=summary,
-                raw_payload={"title": title, "link": safe_url, "updated": pub_raw, "summary": summary},
+                raw_payload={
+                    "title": title,
+                    "link": safe_url,
+                    "updated": pub_raw,
+                    "summary": summary,
+                },
             )
         )
 
@@ -120,14 +130,18 @@ def parse_rss_or_atom_xml(xml_text: str) -> list[RawNewsEntry]:
 class OfficialRssAdapter:
     """Async HTTP RSS/Atom fetcher for official RBI, SEBI, NSE, and approved wire feeds."""
 
-    def __init__(self, *, http_client: httpx.AsyncClient | None = None, timeout: float = 10.0) -> None:
+    def __init__(
+        self, *, http_client: httpx.AsyncClient | None = None, timeout: float = 10.0
+    ) -> None:
         self._http_client = http_client
         self._timeout = timeout
 
     async def fetch(self, url: str) -> list[RawNewsEntry]:
         safe_url = validate_https_url(url)
         owned = self._http_client is None
-        client = self._http_client or httpx.AsyncClient(timeout=self._timeout, follow_redirects=True)
+        client = self._http_client or httpx.AsyncClient(
+            timeout=self._timeout, follow_redirects=True
+        )
         try:
             response = await client.get(safe_url, headers={"User-Agent": "QuantAI-NewsBot/0.1"})
             response.raise_for_status()

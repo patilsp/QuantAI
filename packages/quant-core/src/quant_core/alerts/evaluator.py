@@ -91,11 +91,17 @@ def evaluate_alert_rule(
         threshold = _parse_decimal(condition.get("threshold"))
         operator = str(condition.get("operator", "")).lower()
         if threshold is None or context.spot_price is None:
-            return AlertEvaluation(triggered=False, status=None, reason="missing_price_or_threshold")
+            return AlertEvaluation(
+                triggered=False, status=None, reason="missing_price_or_threshold"
+            )
         if operator == "above" and context.spot_price >= threshold:
-            return AlertEvaluation(triggered=True, status=AlertStatus.FIRED, reason="price_above_threshold")
+            return AlertEvaluation(
+                triggered=True, status=AlertStatus.FIRED, reason="price_above_threshold"
+            )
         if operator == "below" and context.spot_price <= threshold:
-            return AlertEvaluation(triggered=True, status=AlertStatus.FIRED, reason="price_below_threshold")
+            return AlertEvaluation(
+                triggered=True, status=AlertStatus.FIRED, reason="price_below_threshold"
+            )
         return AlertEvaluation(triggered=False, status=None, reason="price_not_crossed")
 
     if rule_type == "volatility":
@@ -104,31 +110,55 @@ def evaluate_alert_rule(
         if threshold is None or context.vix_spot is None:
             return AlertEvaluation(triggered=False, status=None, reason="missing_vix_or_threshold")
         if operator == "above" and context.vix_spot >= threshold:
-            return AlertEvaluation(triggered=True, status=AlertStatus.FIRED, reason="vix_above_threshold")
+            return AlertEvaluation(
+                triggered=True, status=AlertStatus.FIRED, reason="vix_above_threshold"
+            )
         if operator == "below" and context.vix_spot <= threshold:
-            return AlertEvaluation(triggered=True, status=AlertStatus.FIRED, reason="vix_below_threshold")
+            return AlertEvaluation(
+                triggered=True, status=AlertStatus.FIRED, reason="vix_below_threshold"
+            )
         return AlertEvaluation(triggered=False, status=None, reason="vix_not_crossed")
 
     if rule_type == "technical":
         signal = str(condition.get("signal", "")).lower()
         if signal == "or_15m_above" and context.or_15m_state == "above":
-            return AlertEvaluation(triggered=True, status=AlertStatus.FIRED, reason="or_15m_breakout_above")
+            return AlertEvaluation(
+                triggered=True, status=AlertStatus.FIRED, reason="or_15m_breakout_above"
+            )
         if signal == "or_15m_below" and context.or_15m_state == "below":
-            return AlertEvaluation(triggered=True, status=AlertStatus.FIRED, reason="or_15m_breakout_below")
-        if signal == "above_vwap" and context.spot_price is not None and context.session_vwap is not None:
-            if context.spot_price > context.session_vwap:
-                return AlertEvaluation(triggered=True, status=AlertStatus.FIRED, reason="spot_above_vwap")
-        if signal == "below_vwap" and context.spot_price is not None and context.session_vwap is not None:
-            if context.spot_price < context.session_vwap:
-                return AlertEvaluation(triggered=True, status=AlertStatus.FIRED, reason="spot_below_vwap")
+            return AlertEvaluation(
+                triggered=True, status=AlertStatus.FIRED, reason="or_15m_breakout_below"
+            )
+        if (
+            signal == "above_vwap"
+            and context.spot_price is not None
+            and context.session_vwap is not None
+            and context.spot_price > context.session_vwap
+        ):
+            return AlertEvaluation(
+                triggered=True, status=AlertStatus.FIRED, reason="spot_above_vwap"
+            )
+        if (
+            signal == "below_vwap"
+            and context.spot_price is not None
+            and context.session_vwap is not None
+            and context.spot_price < context.session_vwap
+        ):
+            return AlertEvaluation(
+                triggered=True, status=AlertStatus.FIRED, reason="spot_below_vwap"
+            )
         return AlertEvaluation(triggered=False, status=None, reason="technical_condition_unmet")
 
     if rule_type == "news":
         min_impact = str(condition.get("min_impact", "high")).lower()
         if context.news_impact_level == "high":
-            return AlertEvaluation(triggered=True, status=AlertStatus.FIRED, reason="high_impact_news")
+            return AlertEvaluation(
+                triggered=True, status=AlertStatus.FIRED, reason="high_impact_news"
+            )
         if min_impact == "medium" and context.news_impact_level == "medium":
-            return AlertEvaluation(triggered=True, status=AlertStatus.FIRED, reason="medium_impact_news")
+            return AlertEvaluation(
+                triggered=True, status=AlertStatus.FIRED, reason="medium_impact_news"
+            )
         return AlertEvaluation(triggered=False, status=None, reason="news_below_threshold")
 
     return AlertEvaluation(triggered=False, status=None, reason="unsupported_rule_type")

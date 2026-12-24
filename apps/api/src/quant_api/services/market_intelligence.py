@@ -5,6 +5,18 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 from uuid import UUID
 
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from quant_api.db.models import InstrumentMaster, IntradayLevel, MarketCandle
+from quant_api.schemas.intelligence import (
+    InstrumentIntelligenceResponse,
+    MarketOverviewResponse,
+    SwingPointResponse,
+    TimeframeTrendResponse,
+    VixContextResponse,
+)
+from quant_api.services.market_data import get_feed_health_snapshot
 from quant_core.clock import MarketClock, get_nse_session_phase, to_ist
 from quant_core.enums import DataQuality, Instrument
 from quant_core.indicators import (
@@ -18,18 +30,6 @@ from quant_core.indicators import (
     detect_swing_points,
     evaluate_mtf_alignment,
 )
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from quant_api.db.models import InstrumentMaster, IntradayLevel, MarketCandle
-from quant_api.schemas.intelligence import (
-    InstrumentIntelligenceResponse,
-    MarketOverviewResponse,
-    SwingPointResponse,
-    TimeframeTrendResponse,
-    VixContextResponse,
-)
-from quant_api.services.market_data import get_feed_health_snapshot
 
 _PCT_QUANT = Decimal("0.01")
 _PRICE_QUANT = Decimal("0.0001")
@@ -42,7 +42,9 @@ def _as_utc(dt: datetime) -> datetime:
     return dt.astimezone(UTC)
 
 
-async def _find_index_instrument(db: AsyncSession, underlying: Instrument) -> InstrumentMaster | None:
+async def _find_index_instrument(
+    db: AsyncSession, underlying: Instrument
+) -> InstrumentMaster | None:
     return (
         await db.execute(
             select(InstrumentMaster)

@@ -6,8 +6,6 @@ from typing import Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Request, status
-from quant_core.clock import MarketClock
-from quant_core.enums import DataQuality, Role
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,6 +35,8 @@ from quant_api.services.paper_trading import (
     submit_paper_entry,
     update_risk_profile,
 )
+from quant_core.clock import MarketClock
+from quant_core.enums import DataQuality, Role
 
 router = APIRouter(tags=["paper-trading"])
 
@@ -180,13 +180,17 @@ async def list_paper_positions(
     db: AsyncSession = Depends(get_db_session),
 ) -> PaperPositionListResponse:
     rows = (
-        await db.execute(
-            select(PaperPosition)
-            .where(PaperPosition.user_id == current_user.id)
-            .order_by(desc(PaperPosition.opened_at))
-            .limit(100)
+        (
+            await db.execute(
+                select(PaperPosition)
+                .where(PaperPosition.user_id == current_user.id)
+                .order_by(desc(PaperPosition.opened_at))
+                .limit(100)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return PaperPositionListResponse(positions=[_to_position_view(r) for r in rows])
 
 

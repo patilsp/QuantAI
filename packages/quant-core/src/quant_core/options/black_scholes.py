@@ -51,7 +51,7 @@ class BlackScholesGreeks:
     delta: Decimal | None
     gamma: Decimal | None
     theta: Decimal | None  # per calendar day
-    vega: Decimal | None   # per 1% IV move
+    vega: Decimal | None  # per 1% IV move
 
 
 def black_scholes_price(
@@ -127,9 +127,7 @@ def solve_implied_volatility(
 
     disc = math.exp(-rate * time_to_expiry_years)
     intrinsic = (
-        max(0.0, spot - strike * disc)
-        if option_type == "CE"
-        else max(0.0, strike * disc - spot)
+        max(0.0, spot - strike * disc) if option_type == "CE" else max(0.0, strike * disc - spot)
     )
     upper_bound = spot if option_type == "CE" else strike * disc
     if market_price < intrinsic + 1e-8 or market_price >= upper_bound:

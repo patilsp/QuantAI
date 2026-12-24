@@ -1,6 +1,5 @@
 """Idempotent news ingestion service with deduplication and bounded AI summarization."""
 
-from quant_core.clock import MarketClock
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +12,7 @@ from quant_api.news.classifier import (
     classify_news_item,
     compute_news_dedupe_key,
 )
+from quant_core.clock import MarketClock
 
 logger = get_logger(__name__)
 
@@ -58,7 +58,8 @@ async def ingest_entries_for_source(
             if summary_obj is not None:
                 ai_summary_text = (
                     f"{summary_obj.summary} "
-                    f"(Impact: {summary_obj.impact_rationale} | Note: {summary_obj.uncertainty_note})"
+                    f"(Impact: {summary_obj.impact_rationale} | "
+                    f"Note: {summary_obj.uncertainty_note})"
                 )
                 ai_model = model_name
         except Exception as exc:  # noqa: BLE001

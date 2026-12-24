@@ -9,6 +9,8 @@ from pathlib import Path
 import httpx
 import polars as pl
 import pytest
+from httpx import ASGITransport, AsyncClient
+
 from broker_dhan.auth import DhanCredentials, redact_dhan_url
 from broker_dhan.historical import DhanHistoricalClient
 from broker_dhan.instrument_master import parse_dhan_scrip_master_csv
@@ -18,10 +20,6 @@ from broker_dhan.websocket_feed import (
     build_ws_url,
     parse_binary_packet,
 )
-from httpx import ASGITransport, AsyncClient
-from quant_core.data_quality import compute_clock_skew_ms, evaluate_data_quality
-from quant_core.enums import DataQuality, FeedStatus, SessionPhase
-
 from quant_api.cli.provision_owner import provision_owner_user
 from quant_api.config import Settings
 from quant_api.db.base import Base
@@ -30,6 +28,8 @@ from quant_api.db.session import DatabaseManager
 from quant_api.factory import create_app
 from quant_api.services.market_data import sync_instruments_to_db, upsert_candles_to_db
 from quant_api.services.raw_parquet import RawMarketRecord, write_raw_records_parquet
+from quant_core.data_quality import compute_clock_skew_ms, evaluate_data_quality
+from quant_core.enums import DataQuality, FeedStatus, SessionPhase
 
 
 class FixedClock:
@@ -146,7 +146,20 @@ def test_parse_binary_ws_ticker_and_quote_packets() -> None:
 
     # Quote packet: code=4, seg=2 (NSE_FNO), sec_id=49001, volume=0 -> None (never 0)
     quote_bytes = struct.pack(
-        "<BHBIfHIfIffff", 4, 50, 2, 49001, 142.25, 75, ltt_epoch, 140.0, 0, 140.0, 145.0, 135.0, 141.0
+        "<BHBIfHIfIffff",
+        4,
+        50,
+        2,
+        49001,
+        142.25,
+        75,
+        ltt_epoch,
+        140.0,
+        0,
+        140.0,
+        145.0,
+        135.0,
+        141.0,
     )
     qpkt = parse_binary_packet(quote_bytes, rx)
     assert qpkt.exchange_segment == "NSE_FNO"

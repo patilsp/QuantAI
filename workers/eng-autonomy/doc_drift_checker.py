@@ -42,7 +42,9 @@ def detect_migration_doc_drift(*, repo_root: Path) -> list[DriftFinding]:
                 DriftFinding(
                     category="undocumented_migration",
                     item=py_file.name,
-                    message=f"Migration '{py_file.name}' is not documented in docs/DATABASE_DESIGN.md.",
+                    message=(
+                        f"Migration '{py_file.name}' is not documented in docs/DATABASE_DESIGN.md."
+                    ),
                 )
             )
     return findings

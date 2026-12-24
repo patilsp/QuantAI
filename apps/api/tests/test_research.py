@@ -20,6 +20,14 @@ import polars as pl
 import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
+
+from quant_api.auth.passwords import hash_password
+from quant_api.config import Settings
+from quant_api.db.base import Base
+from quant_api.db.models import User
+from quant_api.db.session import DatabaseManager
+from quant_api.factory import create_app
+from quant_api.services.research import process_queued_experiments, register_parquet_dataset
 from quant_core.research import (
     DatasetGapError,
     DatasetIntegrityError,
@@ -31,14 +39,6 @@ from quant_core.research import (
     run_walk_forward_validation,
     simulate_round_trip_buy_trade,
 )
-
-from quant_api.auth.passwords import hash_password
-from quant_api.config import Settings
-from quant_api.db.base import Base
-from quant_api.db.models import User
-from quant_api.db.session import DatabaseManager
-from quant_api.factory import create_app
-from quant_api.services.research import process_queued_experiments, register_parquet_dataset
 
 
 class _OfflineRedis:
@@ -64,9 +64,42 @@ def _make_sample_bars(count: int = 36) -> list[OptionBar]:
     bars: list[OptionBar] = []
     # Deterministic oscillating price curve that triggers clean entries and exits
     prices = [
-        100, 102, 106, 112, 120, 130, 125, 110, 100, 96, 102, 110,
-        118, 128, 140, 135, 120, 108, 104, 108, 115, 124, 136, 145,
-        130, 115, 105, 108, 114, 122, 132, 142, 138, 120, 110, 105,
+        100,
+        102,
+        106,
+        112,
+        120,
+        130,
+        125,
+        110,
+        100,
+        96,
+        102,
+        110,
+        118,
+        128,
+        140,
+        135,
+        120,
+        108,
+        104,
+        108,
+        115,
+        124,
+        136,
+        145,
+        130,
+        115,
+        105,
+        108,
+        114,
+        122,
+        132,
+        142,
+        138,
+        120,
+        110,
+        105,
     ]
     for i in range(count):
         px = Decimal(str(prices[i % len(prices)]))

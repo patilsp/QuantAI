@@ -40,7 +40,8 @@ def prepare_draft_pr(
     normalized_branch = branch_name.strip().lower()
     if normalized_branch in PROTECTED_BRANCHES or not normalized_branch.startswith("autonomy/"):
         raise AutonomySafetyError(
-            f"Refused branch '{branch_name}': autonomous PRs must use an 'autonomy/*' feature branch and never push to protected branches."
+            f"Refused branch '{branch_name}': autonomous PRs must use an 'autonomy/*' "
+            "feature branch and never push to protected branches."
         )
 
     if prs_opened_today >= MAX_DRAFT_PRS_PER_DAY:
@@ -60,7 +61,8 @@ def prepare_draft_pr(
     body = (
         f"## Summary\n{summary}\n\n"
         f"## Verification Evidence\n{gates_md}\n\n"
-        f"> Opened as **Draft PR** by Quant AI Engineering Autonomy. Human owner review & merge required.\n"
+        f"> Opened as **Draft PR** by Quant AI Engineering Autonomy. "
+        f"Human owner review & merge required.\n"
     )
     return DraftPRPlan(
         branch_name=branch_name,

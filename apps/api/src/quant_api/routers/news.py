@@ -4,8 +4,6 @@ from typing import Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
-from quant_core.clock import MarketClock
-from quant_core.enums import Instrument, Role
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,6 +23,8 @@ from quant_api.schemas.news import (
     NewsSourceSummary,
     NewsSourceUpdateRequest,
 )
+from quant_core.clock import MarketClock
+from quant_core.enums import Instrument, Role
 
 router = APIRouter(tags=["news"])
 

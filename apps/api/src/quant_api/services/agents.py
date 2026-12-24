@@ -13,6 +13,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import desc, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from quant_ai_runtime.agents import build_default_agents
 from quant_ai_runtime.langgraph_adapter import LangGraphAgentRuntime
 from quant_ai_runtime.observability import compute_input_snapshot_hash
@@ -26,10 +29,6 @@ from quant_ai_runtime.runtime import (
 )
 from quant_ai_runtime.secret_firewall import sanitize_for_llm
 from quant_ai_runtime.tool_registry import ToolRegistry
-from quant_core.clock import get_nse_session_phase
-from sqlalchemy import desc, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from quant_api.config import Settings, get_settings
 from quant_api.db.base import utc_now
 from quant_api.db.models import (
@@ -44,6 +43,7 @@ from quant_api.db.models import (
     OptionChainSnapshot,
 )
 from quant_api.errors import AppError
+from quant_core.clock import get_nse_session_phase
 
 
 def build_default_runtime() -> LangGraphAgentRuntime:
@@ -123,8 +123,10 @@ def build_read_only_tool_registry(db: AsyncSession) -> ToolRegistry:
     async def read_news_digest(args: dict[str, Any]) -> dict[str, Any]:
         instrument = str(args.get("instrument", "NIFTY")).upper()
         rows = (
-            await db.execute(select(NewsItem).order_by(desc(NewsItem.received_ts)).limit(15))
-        ).scalars().all()
+            (await db.execute(select(NewsItem).order_by(desc(NewsItem.received_ts)).limit(15)))
+            .scalars()
+            .all()
+        )
         matched: list[dict[str, Any]] = []
         for row in rows:
             tags = [str(t).upper() for t in (row.instruments_json or [])]
@@ -391,13 +393,17 @@ async def process_queued_agent_runs(
 ) -> int:
     """Execute queued agent runs (invoked by workers/ai-agents)."""
     queued_runs = (
-        await db.execute(
-            select(AgentRun)
-            .where(AgentRun.status == AgentRunStatus.QUEUED.value)
-            .order_by(AgentRun.started_at)
-            .limit(limit)
+        (
+            await db.execute(
+                select(AgentRun)
+                .where(AgentRun.status == AgentRunStatus.QUEUED.value)
+                .order_by(AgentRun.started_at)
+                .limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     processed = 0
     for run_row in queued_runs:
         await execute_existing_run(db, run_row=run_row, llm_client=llm_client)
@@ -414,9 +420,7 @@ async def decide_approval_request(
     review_note: str | None = None,
 ) -> AgentApprovalRequest:
     approval = (
-        await db.execute(
-            select(AgentApprovalRequest).where(AgentApprovalRequest.id == approval_id)
-        )
+        await db.execute(select(AgentApprovalRequest).where(AgentApprovalRequest.id == approval_id))
     ).scalar_one_or_none()
     if approval is None:
         raise AppError(
@@ -461,15 +465,11 @@ async def get_observability_summary(
 ) -> dict[str, int | None]:
     cfg = settings or get_settings()
     since = datetime.now(UTC) - timedelta(days=7)
-    runs = (
-        await db.execute(select(AgentRun).where(AgentRun.started_at >= since))
-    ).scalars().all()
+    runs = (await db.execute(select(AgentRun).where(AgentRun.started_at >= since))).scalars().all()
     total_runs = len(runs)
     succeeded_runs = sum(1 for r in runs if r.status == AgentRunStatus.SUCCEEDED.value)
     failed_runs = sum(
-        1
-        for r in runs
-        if r.status in (AgentRunStatus.FAILED.value, AgentRunStatus.TIMED_OUT.value)
+        1 for r in runs if r.status in (AgentRunStatus.FAILED.value, AgentRunStatus.TIMED_OUT.value)
     )
     latencies = [r.latency_ms for r in runs if r.latency_ms is not None]
     avg_latency_ms = int(sum(latencies) / len(latencies)) if latencies else None

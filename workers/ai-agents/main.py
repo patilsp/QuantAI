@@ -17,7 +17,9 @@ from quant_api.services.agents import process_queued_agent_runs
 logger = logging.getLogger("quant.worker.ai_agents")
 
 
-async def run_worker_loop(*, poll_interval_seconds: float = 5.0, max_cycles: int | None = None) -> None:
+async def run_worker_loop(
+    *, poll_interval_seconds: float = 5.0, max_cycles: int | None = None
+) -> None:
     settings = get_settings()
     db_manager = DatabaseManager(settings.database_url)
     cycles = 0

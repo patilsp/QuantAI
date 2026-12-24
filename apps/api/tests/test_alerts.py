@@ -1,4 +1,4 @@
-"""Phase 5 tests: deterministic alert evaluator, stale suppression, cooldowns, Telegram, and RBAC."""
+"""Phase 5 tests: alert evaluator, stale suppression, cooldowns, Telegram, and RBAC."""
 
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -8,12 +8,6 @@ from uuid import UUID
 import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
-from quant_core.alerts import (
-    AlertContext,
-    compute_alert_dedupe_key,
-    evaluate_alert_rule,
-)
-from quant_core.enums import AlertStatus, DataQuality, Role, UserStatus
 
 from quant_api.auth.passwords import hash_password
 from quant_api.cli.provision_owner import provision_owner_user
@@ -23,6 +17,12 @@ from quant_api.db.models import AlertRule, User
 from quant_api.db.session import DatabaseManager
 from quant_api.factory import create_app
 from quant_api.services.alerts import evaluate_and_record_alert, send_telegram_message
+from quant_core.alerts import (
+    AlertContext,
+    compute_alert_dedupe_key,
+    evaluate_alert_rule,
+)
+from quant_core.enums import AlertStatus, DataQuality, Role, UserStatus
 
 
 class FixedClock:
