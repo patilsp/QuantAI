@@ -41,3 +41,6 @@ docker-up:
 
 docker-down:
 	docker compose down
+
+worker-market-data:
+	python workers/market-data/main.py

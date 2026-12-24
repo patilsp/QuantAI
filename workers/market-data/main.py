@@ -7,6 +7,7 @@ Runs independently of `apps/api`:
 4. Publishes FeedStatus and DataQuality updates.
 """
 
+import argparse
 import asyncio
 import json
 from pathlib import Path
@@ -37,7 +38,7 @@ from quant_core.enums import DataQuality, FeedStatus
 logger = get_logger("workers.market_data")
 
 
-async def run_worker() -> None:
+async def run_worker(*, check_only: bool = False) -> None:
     settings = get_settings()
     configure_logging(log_level=settings.quant_log_level, log_format=settings.quant_log_format)
     clock = SystemClock()
@@ -45,7 +46,7 @@ async def run_worker() -> None:
     cipher = VaultCipher(settings.quant_vault_master_key.get_secret_value())
     raw_dir = Path("data/raw")
 
-    logger.info("market_data_worker_starting")
+    logger.info("market_data_worker_starting", check_only=check_only)
 
     try:
         async for session in db_manager.session():
@@ -70,6 +71,16 @@ async def run_worker() -> None:
                 logger.warning("dhan_token_missing_or_expired")
                 return
 
+            if check_only:
+                logger.info(
+                    "market_data_worker_preflight_ok",
+                    owner_email=owner.email,
+                    token_expires_at_utc=(
+                        creds.expires_at_utc.isoformat() if creds.expires_at_utc else None
+                    ),
+                )
+                return
+
             # 1. Pre-market instrument master sync
             csv_text = await fetch_dhan_scrip_master_csv()
             write_raw_records_parquet(
@@ -90,7 +101,7 @@ async def run_worker() -> None:
             await session.commit()
             logger.info("instrument_master_synced", parsed=len(parsed), inserted=inserted)
 
-            # 2. Live WebSocket stream with exponential backoff
+            # 2. Live WebSocket stream with exponential backoff and health heartbeats
             ws_url = build_ws_url(creds)
             safe_url = redact_dhan_url(ws_url)
             index_targets = [(i.segment, i.security_id) for i in parsed if i.segment == "IDX_I"]
@@ -103,6 +114,21 @@ async def run_worker() -> None:
                     async with websockets.connect(ws_url, ping_interval=20, ping_timeout=10) as ws:
                         for frame in frames:
                             await ws.send(json.dumps(frame))
+                        session.add(
+                            FeedHealthEvent(
+                                feed_status=FeedStatus.CONNECTED.value,
+                                data_quality=DataQuality.VALID.value,
+                                clock_skew_ms=0,
+                                reconnect_count=reconnect_count,
+                                details_json={
+                                    "mode": "local_ws_worker",
+                                    "subscribed_targets": len(index_targets),
+                                },
+                                occurred_at=clock.now_utc(),
+                            )
+                        )
+                        await session.commit()
+
                         buffer: list[RawMarketRecord] = []
                         async for message in ws:
                             if isinstance(message, bytes):
@@ -118,9 +144,33 @@ async def run_worker() -> None:
                                 if len(buffer) >= 50:
                                     write_raw_records_parquet(buffer, base_dir=raw_dir)
                                     buffer.clear()
+                                    session.add(
+                                        FeedHealthEvent(
+                                            feed_status=FeedStatus.CONNECTED.value,
+                                            data_quality=DataQuality.VALID.value,
+                                            clock_skew_ms=0,
+                                            reconnect_count=reconnect_count,
+                                            details_json={"mode": "local_ws_worker"},
+                                            occurred_at=rx_ts,
+                                        )
+                                    )
+                                    await session.commit()
                 except Exception as exc:  # noqa: BLE001
                     reconnect_count += 1
                     backoff = min(60, 2 ** min(reconnect_count, 6))
+                    session.add(
+                        FeedHealthEvent(
+                            feed_status=FeedStatus.DISCONNECTED.value,
+                            data_quality=DataQuality.STALE.value,
+                            reconnect_count=reconnect_count,
+                            details_json={
+                                "mode": "local_ws_worker",
+                                "error_type": type(exc).__name__,
+                            },
+                            occurred_at=clock.now_utc(),
+                        )
+                    )
+                    await session.commit()
                     logger.warning(
                         "dhan_ws_disconnected",
                         error_type=type(exc).__name__,
@@ -131,5 +181,16 @@ async def run_worker() -> None:
         await db_manager.dispose()
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Quant AI DhanHQ v2 Market Data WebSocket Worker.")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify DB connectivity, owner account, and DhanHQ vault token without streaming.",
+    )
+    args = parser.parse_args()
+    asyncio.run(run_worker(check_only=args.check))
+
+
 if __name__ == "__main__":
-    asyncio.run(run_worker())
+    main()
