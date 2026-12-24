@@ -30,4 +30,4 @@ USER quantai
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "if [ \"${RUN_MIGRATIONS_ON_START:-false}\" = \"true\" ]; then alembic -c /app/apps/api/alembic.ini upgrade head; fi && exec uvicorn quant_api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "if [ \"${RUN_MIGRATIONS_ON_START:-false}\" = \"true\" ]; then alembic -c /app/apps/api/alembic.ini upgrade head; fi && python -m quant_api.cli.provision_owner --from-env && exec uvicorn quant_api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

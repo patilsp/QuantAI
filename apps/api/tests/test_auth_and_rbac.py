@@ -6,12 +6,13 @@ from decimal import Decimal
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quant_api.auth.crypto import VaultCipher
 from quant_api.auth.passwords import hash_password, verify_password
-from quant_api.cli.provision_owner import provision_owner_user
+from quant_api.cli.provision_owner import bootstrap_owner_from_settings, provision_owner_user
 from quant_api.config import Settings
 from quant_api.db.base import Base
 from quant_api.db.models import AuditEvent
@@ -301,3 +302,40 @@ async def test_login_rate_limiter_and_csrf_origin_rejection(
             .all()
         )
         assert len(events) == 1
+
+
+@pytest.mark.asyncio
+async def test_bootstrap_owner_from_settings_noop_and_idempotent(
+    auth_env: tuple[AsyncClient, DatabaseManager],
+) -> None:
+    _client, db_manager = auth_env
+
+    unset_settings = Settings(quant_env="test")
+    async for session in db_manager.session():
+        user, created = await bootstrap_owner_from_settings(db=session, settings=unset_settings)
+        assert user is None
+        assert created is False
+
+    configured_settings = Settings(
+        quant_env="test",
+        quant_bootstrap_owner_email="bootstrap@quant.in",
+        quant_bootstrap_owner_password=SecretStr("BootstrapStrong!2026"),
+        quant_bootstrap_owner_name="Bootstrap Owner",
+    )
+    async for session in db_manager.session():
+        user1, created1 = await bootstrap_owner_from_settings(
+            db=session, settings=configured_settings
+        )
+        await session.commit()
+        assert user1 is not None
+        assert created1 is True
+        assert user1.email == "bootstrap@quant.in"
+        assert user1.role == Role.OWNER_ADMIN.value
+        assert verify_password("BootstrapStrong!2026", user1.password_hash) is True
+
+        user2, created2 = await bootstrap_owner_from_settings(
+            db=session, settings=configured_settings
+        )
+        assert user2 is not None
+        assert created2 is False
+        assert user2.id == user1.id

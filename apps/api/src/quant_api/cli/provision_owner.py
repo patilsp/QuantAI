@@ -2,6 +2,7 @@
 
 Usage:
     py -3.12 -m quant_api.cli.provision_owner --email owner@example.in --display-name "Owner"
+    py -3.12 -m quant_api.cli.provision_owner --from-env
 """
 
 import argparse
@@ -14,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from quant_api.auth.passwords import hash_password
 from quant_api.auth.sessions import record_audit_event
-from quant_api.config import get_settings
+from quant_api.config import Settings, get_settings
 from quant_api.db.models import User, UserProfile
 from quant_api.db.session import create_db_manager
 from quant_core.clock import SystemClock
@@ -75,6 +76,34 @@ async def provision_owner_user(
     return owner, True
 
 
+async def bootstrap_owner_from_settings(
+    *,
+    db: AsyncSession,
+    settings: Settings,
+) -> tuple[User | None, bool]:
+    """Provision the owner_admin account if bootstrap env vars are configured.
+
+    Returns (user, created_flag), or (None, False) when bootstrap env vars are unset.
+    """
+    raw_email = (settings.quant_bootstrap_owner_email or "").strip()
+    raw_password = (
+        settings.quant_bootstrap_owner_password.get_secret_value()
+        if settings.quant_bootstrap_owner_password is not None
+        else ""
+    )
+    if not raw_email or not raw_password:
+        return None, False
+
+    display_name = settings.quant_bootstrap_owner_name.strip() or "Owner"
+    return await provision_owner_user(
+        db=db,
+        email=raw_email,
+        display_name=display_name,
+        password=raw_password,
+        initial_capital_inr=settings.quant_initial_capital_inr,
+    )
+
+
 async def _run_cli(email: str, display_name: str, password: str) -> None:
     settings = get_settings()
     db_manager = create_db_manager(settings)
@@ -94,11 +123,46 @@ async def _run_cli(email: str, display_name: str, password: str) -> None:
         await db_manager.dispose()
 
 
+async def _run_from_env() -> None:
+    settings = get_settings()
+    raw_email = (settings.quant_bootstrap_owner_email or "").strip()
+    raw_password = (
+        settings.quant_bootstrap_owner_password.get_secret_value()
+        if settings.quant_bootstrap_owner_password is not None
+        else ""
+    )
+    if not raw_email or not raw_password:
+        return
+
+    db_manager = create_db_manager(settings)
+    try:
+        async for session in db_manager.session():
+            user, created = await bootstrap_owner_from_settings(db=session, settings=settings)
+            await session.commit()
+            if user is not None:
+                verb = "Created" if created else "Already exists"
+                print(f"{verb}: {user.email} ({user.role}, id={user.id})")
+    finally:
+        await db_manager.dispose()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Provision the Quant AI owner_admin user.")
-    parser.add_argument("--email", required=True, help="Owner email address")
-    parser.add_argument("--display-name", required=True, help="Owner display name")
+    parser.add_argument(
+        "--from-env",
+        action="store_true",
+        help="Read QUANT_BOOTSTRAP_OWNER_EMAIL / QUANT_BOOTSTRAP_OWNER_PASSWORD from env.",
+    )
+    parser.add_argument("--email", help="Owner email address")
+    parser.add_argument("--display-name", default="Owner", help="Owner display name")
     args = parser.parse_args()
+
+    if args.from_env:
+        asyncio.run(_run_from_env())
+        return
+
+    if not args.email:
+        parser.error("--email is required unless --from-env is specified.")
 
     password = getpass.getpass("Owner password (>=12 chars): ")
     asyncio.run(_run_cli(args.email, args.display_name, password))

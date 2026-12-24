@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     quant_agent_run_timeout_seconds: int = 60
     quant_agent_default_model: str = "deterministic-advisory-v1"
 
+    quant_bootstrap_owner_email: str | None = None
+    quant_bootstrap_owner_password: SecretStr | None = None
+    quant_bootstrap_owner_name: str = "Owner"
+
     @property
     def session_cookie_secure(self) -> bool:
         if self.quant_session_cookie_secure is not None:
